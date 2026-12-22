@@ -13,7 +13,7 @@ export function createComposer({ words, onAsk, onStop }) {
   });
   const submit = el('button', { class: 'as-send', type: 'submit' }, icon('send'), icon('stop'));
   const hint = el('p', { class: 'as-hint', id: 'as-hint' });
-  const node = el('form', { class: 'as-form' }, el('div', { class: 'as-field' }, box, submit), hint);
+  const node = el('form', { class: 'as-form' }, el('div', { class: 'as-field g2-box g2-edge' }, box, submit), hint);
   let busy = false;
 
   function draw() {

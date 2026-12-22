@@ -11,7 +11,7 @@ import { createPace } from './pace.js';
 import { PLACE_ORDER } from './policy.js';
 import { drawAllow, drawOrder } from './receipt.js';
 import { orderUnknown, turnsOf } from './transcript.js';
-import { failureOf, helpsToSwitch } from './words.js';
+import { failureLine, helpsToSwitch } from './words.js';
 import { createWorking } from './working.js';
 
 const MOST_STAGGERED = 6;
@@ -130,7 +130,7 @@ export function createThread({ log, lang, words, client, conversation, spots, on
   const drawStops = (stops) => el('ul', { class: 'as-lamps' }, ...stops.map(({ target, note: reason }) => {
     const { name, price, photo } = spots.get(target);
     return el('li', {},
-      photo ? el('img', { src: photo, alt: '', width: 48, height: 48 }) : null,
+      photo ? el('img', { class: 'g2', src: photo, alt: '', width: 48, height: 48 }) : null,
       el('div', {},
         el('p', { class: 'as-lamp' }, el('strong', {}, name), price ? el('span', { class: 'as-price' }, price) : null),
         el('p', { class: 'as-note', dir: 'auto' }, withPageAmounts(reason, lang))));
@@ -151,7 +151,7 @@ export function createThread({ log, lang, words, client, conversation, spots, on
         ...step.cancel ? [{ key: 'ways', sign: 'cancel', draw: () => drawWays([{ label: words.cancel, act: step.cancel }]) }] : [],
       ];
     }
-    const failed = step.line ?? (ending.code ? words.failures[failureOf(ending.code)] : null);
+    const failed = step.line ?? (ending.code ? failureLine(words, ending.code, ending.account) : null);
     const ways = waysOf(client, words);
     return [
       failed
@@ -167,7 +167,7 @@ export function createThread({ log, lang, words, client, conversation, spots, on
     }
     const stopped = ending.kind === 'stopped';
     const line = stopped ? words.stopped
-      : ending.kind === 'guard' ? words.guard[ending.code] : words.failures[failureOf(ending.code)];
+      : ending.kind === 'guard' ? words.guard[ending.code] : failureLine(words, ending.code, ending.account);
     const others = ending.kind === 'failed' && helpsToSwitch(ending.code)
       ? waysOf(client, words).map((way) => ({ ...way, act: way.act && (() => { conversation.waitForAccount(); return way.act(); }) }))
       : [];
@@ -212,7 +212,7 @@ export function createThread({ log, lang, words, client, conversation, spots, on
 
   function turnItem({ question, parts, stops }, turn, { view, last, about, asked, again }) {
     const isLive = last && live === turn;
-    const items = [{ key: 'question', sign: question, draw: () => el('p', { class: 'as-question', dir: 'auto' }, question) }];
+    const items = [{ key: 'question', sign: question, draw: () => el('p', { class: 'as-question g2', dir: 'auto' }, question) }];
     const latestText = parts.findLastIndex((part) => part.text !== undefined);
     let settled = true; // every word that came is on the page
     parts.forEach((part, index) => {

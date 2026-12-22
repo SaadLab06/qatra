@@ -37,7 +37,7 @@ export function createPast({ lang, words, client, conversation, onOpen, onDiscon
     bin.classList.add('as-bin');
     const item = el('li', { class: 'as-chat-row' },
       el('button', {
-        class: 'as-row as-chat', type: 'button', 'aria-current': chat.id === current ? 'true' : null, onclick: () => onOpen(chat.id),
+        class: 'as-row g2-box as-chat', type: 'button', 'aria-current': chat.id === current ? 'true' : null, onclick: () => onOpen(chat.id),
       }, el('span', { dir: 'auto' }, title), el('time', { datetime: new Date(chat.at).toISOString() }, whenOf(chat.at, lang))),
       bin, sure);
     sure.addEventListener('blur', () => ask(item, false));

@@ -15,14 +15,23 @@ const FAILURES = {
   declined: ['site_declined', 'approval_needed'],
   closed: ['wallet_window_closed'],
   reload: ['wallet_updated'],
+  refused: ['provider_refused', 'model_unavailable'],
+  down: ['provider_down'],
 };
 const FAILURE_OF = new Map(Object.entries(FAILURES).flatMap(([name, codes]) => codes.map((code) => [code, name])));
 
 // The failures another account gets past, so the thread offers the accounts beside Try again.
-const OTHER_ACCOUNT = new Set(['signedOut', 'noCredit', 'noPlan', 'freeOver', 'limit', 'locked', 'declined', 'closed']);
+const OTHER_ACCOUNT = new Set(['signedOut', 'noCredit', 'noPlan', 'freeOver', 'limit', 'locked', 'declined', 'closed', 'refused', 'other']);
 
 export const failureOf = (code) => FAILURE_OF.get(code) ?? 'other';
 export const helpsToSwitch = (code) => OTHER_ACCOUNT.has(failureOf(code));
+
+// The words for a failure. `account` is the one that failed, `{ name, wallet }`, with `wallet` true when AI Wallet
+// answered for it. A chat kept from before may not have it.
+export function failureLine(words, code, account) {
+  const line = words.failures[failureOf(code)];
+  return typeof line === 'function' ? line(account ?? {}) : line;
+}
 
 export const WORDS = {
   ar: {
@@ -121,6 +130,8 @@ export const WORDS = {
       declined: 'رُفض الربط في AI Wallet.',
       closed: 'أُغلقت نافذة AI Wallet قبل الموافقة.',
       reload: 'تغيّرت نسخة AI Wallet. أعد تحميل الصفحة.',
+      refused: ({ name, wallet }) => `لم يتمكن ${name || 'حسابك'} من الإجابة. ${wallet ? 'حدّث AI Wallet أو جرّب حسابًا آخر.' : 'جرّب حسابًا آخر.'}`,
+      down: ({ name }) => `لا يجيب ${name || 'حسابك'} الآن. أعد المحاولة بعد قليل.`,
       other: 'تعذّر الجواب.',
     },
 
@@ -225,6 +236,8 @@ export const WORDS = {
       declined: 'La demande a été refusée dans AI Wallet.',
       closed: 'La fenêtre d’AI Wallet a été fermée avant votre accord.',
       reload: 'AI Wallet a changé de version. Rechargez la page.',
+      refused: ({ name, wallet }) => `${name || 'Votre compte'} n’a pas pu répondre. ${wallet ? 'Mettez AI Wallet à jour ou essayez un autre compte.' : 'Essayez un autre compte.'}`,
+      down: ({ name }) => `${name || 'Votre compte'} ne répond pas pour le moment. Réessayez dans un instant.`,
       other: 'La réponse n’est pas arrivée.',
     },
 
@@ -329,6 +342,8 @@ export const WORDS = {
       declined: 'The request was declined in AI Wallet.',
       closed: 'The AI Wallet window was closed before you approved.',
       reload: 'AI Wallet has been updated. Reload the page.',
+      refused: ({ name, wallet }) => `${name || 'Your account'} couldn’t answer. ${wallet ? 'Update AI Wallet, or try another account.' : 'Try another account.'}`,
+      down: ({ name }) => `${name || 'Your account'} isn’t answering right now. Try again in a moment.`,
       other: 'No answer came back.',
     },
 

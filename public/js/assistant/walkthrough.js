@@ -14,7 +14,7 @@ const DIM_MS = 3000;
 // rectangles of the window to keep clear, and `onEnd()` once the walk is over.
 export function createWalkthrough({ lang, words, rtl, spots, onStep, onEnd }) {
   const shade = el('div', { class: 'as-shade' });
-  const ring = el('div', { class: 'as-ring' });
+  const ring = el('div', { class: 'as-ring g2-hole g2-box g2-edge' });
   const spot = el('div', { class: 'as-spot', 'aria-hidden': 'true' }, shade, ring);
 
   const count = el('p', { class: 'as-count' });
@@ -23,8 +23,8 @@ export function createWalkthrough({ lang, words, rtl, spots, onStep, onEnd }) {
   const back = el('button', { class: 'as-text', type: 'button', onclick: () => go(step - 1) }, words.back);
   const next = el('button', { class: 'as-pill', type: 'button', onclick: () => (step + 1 < stops.length ? go(step + 1) : stop()) });
   const quit = iconButton('close', words.stop, () => stop());
-  const card = el('section', { class: 'as-card', role: 'dialog', 'aria-labelledby': 'as-card-title', 'aria-describedby': 'as-card-note' },
-    el('div', { class: 'as-card-head' }, title, count, quit), note, el('div', { class: 'as-choices' }, next, back));
+  const card = el('section', { class: 'as-card g2-box g2-edge', role: 'dialog', 'aria-labelledby': 'as-card-title', 'aria-describedby': 'as-card-note' },
+    el('span', { class: 'as-float' }), el('div', { class: 'as-card-head' }, title, count, quit), note, el('div', { class: 'as-choices' }, next, back));
 
   let stops = [];
   let step = -1;

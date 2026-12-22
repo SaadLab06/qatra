@@ -54,7 +54,7 @@ Orders and quotes are in memory, so a restart or a new version loses them.
 | `src/files.mjs`, `src/security.mjs`, `src/origin.mjs` | Files, headers and origin check |
 | `src/limits.mjs`, `src/address.mjs` | The rate limit, and the address it counts |
 | `views/` | One page of the shop per language, and the order page, which follows the visitor's language |
-| `public/css/`, `public/js/` | The pages' styles and scripts: `base.css` holds the palette, the measures and what the pages share |
+| `public/css/`, `public/js/` | The pages' styles and scripts: `base.css` holds the palette, the measures, the curve of every corner and what the pages share |
 | `public/photos/` | The photographs, see [their credits](public/photos/CREDITS.md) |
 | `public/js/assistant/` | The assistant, see below |
 | `sdk/` | What the pages use of AI Connect |
@@ -155,4 +155,4 @@ The server writes the key into the pages and publishes it at `/.well-known/tenso
 The code of this repository is under the [Apache License 2.0](LICENSE). Two things in it are not:
 
 - The photographs stay under the [Unsplash License](https://unsplash.com/license).
-- `public/vendor/liquid-glass.js` and `public/vendor/light-drop.js` belong to DivveFlow. The files carry no licence text, and the licence of this project does not cover them. The kits' READMEs say "Free to use in personal and client projects". `liquid-glass.js` has one local change, in how it loads an image, marked "Changed for Qatra".
+- `public/vendor/liquid-glass.js` and `public/vendor/light-drop.js` belong to DivveFlow. The files carry no licence text, and the licence of this project does not cover them. The kits' READMEs say "Free to use in personal and client projects". `liquid-glass.js` has two local changes, in how it loads an image and in the curve of the corners, both marked "Changed for Qatra".

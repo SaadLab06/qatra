@@ -39,10 +39,9 @@
 
 /* The glass gives back the light the hero's darkening takes, so the tiles bending in its rim stay visible. The tint
    under the words fades out before the rim. */
-.glass { position: relative; isolation: isolate; display: grid; gap: 32px; padding: 24px; border-radius: 16px; }
-.glass::before, .glass::after { content: ""; position: absolute; }
-.glass::before { inset: 0; z-index: -2; border-radius: inherit; backdrop-filter: brightness(1.9); }
-.glass::after { inset: 12px; z-index: -1; background: rgb(33 30 26 / 0.68); filter: blur(8px); }
+.glass { display: grid; gap: 32px; padding: 24px; --r: 28px; }
+.glass::before { z-index: -2; backdrop-filter: brightness(1.9); }
+.glass::after { content: ""; position: absolute; inset: 12px; z-index: -1; background: rgb(33 30 26 / 0.68); filter: blur(8px); }
 .no-webgl .glass::before { background: rgb(33 30 26 / 0.7); backdrop-filter: none; }
 .no-webgl .glass::after { display: none; }
 .glass p { text-wrap: pretty; }
@@ -59,7 +58,7 @@
 .card { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: start; }
 .card:focus-visible { border-radius: var(--radius-card); }
 .card span { display: block; }
-.card .photo { overflow: hidden; aspect-ratio: 4 / 5; margin-block-end: 16px; border-radius: var(--radius-card); background: var(--panel); }
+.card .photo { --r: var(--radius-card); aspect-ratio: 4 / 5; margin-block-end: 16px; background: var(--panel); }
 .card img { width: 100%; height: 100%; object-fit: cover; transition: scale 400ms var(--ease); }
 .card .name { text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .card .more { margin-block-start: 4px; font-size: 16px; line-height: 24px; color: var(--muted); }
@@ -84,8 +83,8 @@
 .delivery-panel .field + .field { margin-block-start: 48px; }
 
 .combo ul {
-  position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 2; overflow: hidden;
-  background: var(--page); border-end-start-radius: var(--radius-control); border-end-end-radius: var(--radius-control);
+  position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 2;
+  --r: var(--radius-control); --r-tl: 0px; --r-tr: 0px; background: var(--page);
 }
 .combo li { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding-inline: 16px; cursor: pointer; }
 .combo li span { font-size: 16px; color: var(--muted); }

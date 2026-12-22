@@ -19,7 +19,7 @@ function cardOf(product, lang, onAsk) {
   const card = element(
     'button',
     { type: 'button', className: 'card' },
-    element('span', { className: 'photo' }, photo),
+    element('span', { className: 'photo g2' }, photo),
     element('span', { className: 'name' }, name),
     element('span', { className: 'price' }, priceNode(product.price_dzd, lang)),
     element('span', { className: 'more' }, product.in_stock ? words.size(product.height_cm, product.width_cm) : words.soldOut),

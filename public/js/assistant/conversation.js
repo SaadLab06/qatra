@@ -45,7 +45,8 @@ const whenStopped = (signal) => new Promise((resolve, reject) => {
 });
 
 export function createConversation({ client, tools, system, policy, onChange }) {
-  // `ending` says why the last question has no answer: `{ kind: 'waiting' | 'stopped' | 'failed' | 'guard', code }`.
+  // `ending` says why the last question has no answer: `{ kind: 'waiting' | 'stopped' | 'failed' | 'guard', code }`,
+  // and, once an account failed, `account`: `{ name, wallet }`, as failureLine (words.js) reads it.
   let { current: id, chats } = readKept();
   let { messages, declined, ending, at } = chats.find((chat) => chat.id === id) ?? { ...EMPTY, at: 0 };
   let run = null;
@@ -103,7 +104,7 @@ export function createConversation({ client, tools, system, policy, onChange }) 
     changed();
   }
 
-  function endingOf(error, signal) {
+  function endingOf(error, signal, account) {
     if (signal.aborted) {
       return { kind: 'stopped' };
     }
@@ -113,7 +114,7 @@ export function createConversation({ client, tools, system, policy, onChange }) 
     console.error(error);
     const code = navigator.onLine ? failureCodeOf(error) : 'offline';
     // The account stopped opening: the question waits for the next sign in.
-    return answeringState(client.state) ? { kind: 'failed', code } : { kind: 'waiting', code };
+    return answeringState(client.state) ? { kind: 'failed', code, account } : { kind: 'waiting', code, account };
   }
 
   // Waits for the visitor's answer on the card of a call.
@@ -147,7 +148,8 @@ export function createConversation({ client, tools, system, policy, onChange }) 
 
   // Answers the last question. After a failure it goes on from the results its tools gave, so none runs twice.
   async function answer() {
-    const { session } = answeringState(client.state);
+    const { session, providerName, account: web } = answeringState(client.state);
+    const account = { name: providerName, wallet: !web }; // read now, since a failure can sign it out
     const controller = new AbortController();
     const { signal } = controller;
     const current = { controller, added: [], started: new Set(), text: '', doing: null, card: null };
@@ -204,7 +206,7 @@ export function createConversation({ client, tools, system, policy, onChange }) 
       current.added = added;
       end(current, null);
     } catch (error) {
-      end(current, endingOf(error, signal));
+      end(current, endingOf(error, signal, account));
     }
   }
 

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { WALLET_FAILURE_CODES } from '@tensorpass/aiconnect';
 import { blocksOf, soFar, withLead } from '../public/js/assistant/answer.js';
 import { filed, titleOf, whenOf } from '../public/js/assistant/chats.js';
 import { nextQuestions } from '../public/js/assistant/next.js';
@@ -12,7 +13,7 @@ import { POLICY } from '../public/js/assistant/policy.js';
 import { readStops, SHOW_TOOL, showTool } from '../public/js/assistant/stops.js';
 import { subjectOf } from '../public/js/assistant/subject.js';
 import { forModel, orderAddress, orderUnknown, settled, turnsOf, UNKNOWN } from '../public/js/assistant/transcript.js';
-import { WORDS } from '../public/js/assistant/words.js';
+import { failureLine, failureOf, helpsToSwitch, WORDS } from '../public/js/assistant/words.js';
 import { getProduct } from '../src/products.mjs';
 import { createShopServer } from '../src/tools.mjs';
 
@@ -78,6 +79,54 @@ test('without a lamp the assistant opens on its general questions, whatever it w
     assert.equal(about.name, lamp.name[lang]);
     assert.ok(placeholder.includes(lamp.name[lang]) && about.questions.every((question) => question.includes(lamp.name[lang])));
     assert.deepEqual(subjectOf(undefined, lang), { about: null, placeholder: WORDS[lang].placeholder });
+  }
+});
+
+test('each failure of a chat has words that say what to do', () => {
+  const expected = {
+    provider_unreachable: 'offline',
+    account_signed_out: 'signedOut', account_key_invalid: 'signedOut', site_not_connected: 'signedOut', account_removed: 'signedOut',
+    account_no_credit: 'noCredit',
+    plan_inactive: 'noPlan', plan_budget_spent: 'noPlan', plan_level_not_included: 'noPlan',
+    free_used: 'freeOver', free_week_used: 'freeOver', free_busy: 'freeOver', free_refused: 'freeOver',
+    account_limit: 'limit', site_busy: 'limit', site_daily_limit: 'limit',
+    conversation_too_long: 'tooLong',
+    site_tools_failed: 'tools',
+    answer_interrupted: 'cut', answer_stopped: 'cut', wallet_stopped: 'cut',
+    wallet_locked: 'locked', wallet_not_set_up: 'locked', no_account: 'locked',
+    site_declined: 'declined', approval_needed: 'declined',
+    wallet_window_closed: 'closed',
+    wallet_updated: 'reload',
+    provider_refused: 'refused', model_unavailable: 'refused',
+    provider_down: 'down',
+    wallet_error: 'other',
+  };
+  // The shop asks for no dictation and sends no image.
+  const never = ['site_dictation_limit', 'dictation_unavailable', 'tool_images_unsupported'];
+  assert.deepEqual(Object.keys(expected).sort(), WALLET_FAILURE_CODES.filter((code) => !never.includes(code)).sort());
+  for (const [code, name] of Object.entries(expected)) {
+    assert.equal(failureOf(code), name, code);
+    for (const words of Object.values(WORDS)) {
+      assert.match(failureLine(words, code), /^\S.*[.]$/, code);
+    }
+  }
+  assert.equal(failureOf(null), 'other');
+  assert.ok(['provider_refused', 'model_unavailable', 'wallet_error', null].every(helpsToSwitch));
+  assert.ok(!helpsToSwitch('provider_down'));
+});
+
+test('an account that refuses is named when it is known, and AI Wallet only when it answered', () => {
+  for (const words of Object.values(WORDS)) {
+    const line = (account) => failureLine(words, 'provider_refused', account);
+    assert.match(line({ name: 'Gemini', wallet: true }), /Gemini.*AI Wallet/);
+    assert.match(line({ name: 'OpenRouter', wallet: false }), /OpenRouter/);
+    assert.doesNotMatch(line({ name: 'OpenRouter', wallet: false }), /AI Wallet/);
+    assert.match(failureLine(words, 'provider_down', { name: 'Gemini', wallet: true }), /Gemini/);
+    for (const code of ['provider_refused', 'provider_down']) {
+      for (const account of [undefined, {}, { name: '', wallet: true }]) {
+        assert.doesNotMatch(failureLine(words, code, account), /undefined|null|^\s|\s\s/);
+      }
+    }
   }
 });
 

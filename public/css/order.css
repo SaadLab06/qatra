@@ -33,7 +33,7 @@ body[data-state="confirmed"] .title { color: var(--ok); }
   display: grid; grid-template-columns: 120px 1fr auto; column-gap: var(--gutter);
   padding-block-end: 24px; margin-block-end: 24px; border-block-end: 1px solid var(--rule);
 }
-.receipt img { width: 120px; height: 128px; border-radius: var(--radius-card); background: var(--panel); object-fit: cover; }
+.receipt img { width: 120px; height: 128px; --r: 16px; background: var(--panel); object-fit: cover; }
 .receipt small { display: block; margin-block-start: 4px; font-size: 16px; line-height: 24px; color: var(--muted); }
 .receipt strong { align-self: end; font-weight: 400; white-space: nowrap; }
 .receipt dl div { display: flex; justify-content: space-between; gap: 20px; padding-block-end: 12px; }

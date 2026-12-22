@@ -38,13 +38,13 @@ export function createPanel({ words, onAsk, onStop, onNew, onPast, onBack, onOpe
   const middle = el('div', { class: 'as-middle' }, log, latest);
 
   // The paper is two sheets, its 1px edge under it. Each is clipped at the foot of the window and free to slide.
-  const sheet = () => el('i');
+  const sheet = () => el('i', { class: 'g2' });
   const [rim, paper] = [sheet(), sheet()];
   const shade = el('span', { class: 'as-float' });
   const content = el('div', { class: 'as-content' }, header, middle);
   const composer = createComposer({ words, onAsk, onStop });
   const node = el('section', { class: 'as-panel', id: 'as-panel', role: 'dialog', 'aria-labelledby': 'as-title', inert: true },
-    el('div', { class: 'as-paper', 'aria-hidden': 'true' }, shade, el('span', { class: 'as-rim' }, rim), el('span', { class: 'as-sheet' }, paper)),
+    el('div', { class: 'as-paper', 'aria-hidden': 'true' }, shade, el('span', { class: 'as-rim g2' }, rim), el('span', { class: 'as-sheet g2' }, paper)),
     el('div', { class: 'as-clip' }, content), composer.node, spoken);
 
   glideHeight(node, { content, sheets: [rim, paper], shade });

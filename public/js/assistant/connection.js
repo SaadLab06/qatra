@@ -1,7 +1,7 @@
 // Which account answers, and the ways to connect one, read from the SDK's connection state.
 
 import { WEB_ACCOUNT_NAMES } from '/vendor/aiconnect.js';
-import { failureOf } from './words.js';
+import { failureLine } from './words.js';
 
 // The way to AI Wallet: connect the one this browser has, or the step that gets it on this device.
 function walletWay(client, words) {
@@ -52,7 +52,7 @@ export function stepOf(client, words) {
     case 'signingIn':
       return { line: words.signingIn(WEB_ACCOUNT_NAMES[state.account]), busy: true, cancel: () => client.cancelSignIn() };
     case 'error':
-      return { line: words.failures[failureOf(state.code)] };
+      return { line: failureLine(words, state.code) };
     case 'noWallet':
       if (state.signInFailure) {
         return { line: words.signInFailed(WEB_ACCOUNT_NAMES[state.signInFailure.account]) };

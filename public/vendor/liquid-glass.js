@@ -63,7 +63,21 @@ uniform int uCount; uniform vec4 uRects[MAX]; uniform float uRadii[MAX];
 uniform float uBend, uRim, uDisp, uZoom, uSpec, uShadow; uniform vec2 uLight;
 out vec4 outColor;
 
-float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+/* Changed for Qatra: the corners were arcs of a circle. They now follow the curve of css/base.css, which leaves the
+   straight side with no bend: a superellipse of exponent 3.15 over 1.4833 radii cuts as deep as the arc did. Its raw
+   distance runs fast on the diagonal, so towards the edge it is divided by its slope, which keeps the edge 1px soft and
+   the rim even. */
+float sdBox(vec2 p, vec2 b, float r){
+  const float N = 3.15;
+  float reach = max(min(1.4833 * r, min(b.x, b.y)), 1e-3);
+  vec2 q = abs(p) - b + reach, m = max(q, 0.);
+  float big = max(m.x, m.y);
+  if (big <= 0.) return max(q.x, q.y) - reach;
+  vec2 u = m / big;
+  float len = big * pow(pow(u.x, N) + pow(u.y, N), 1. / N);
+  float slope = length(pow(m / len, vec2(N - 1.)));
+  return (len - reach) / mix(1., slope, smoothstep(0., reach, len));
+}
 float blob(vec2 uv, vec2 c, float r){ vec2 d = (uv - c) * vec2(uRes.x / uRes.y, 1.); return exp(-dot(d, d) / (r * r)); }
 
 /* ---- what's behind the glass ---- */

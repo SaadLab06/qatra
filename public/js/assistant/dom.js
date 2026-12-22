@@ -51,7 +51,7 @@ export const iconButton = (name, label, act) => (
 export const row = ({ label, act, href, away }, kind) => {
   const inside = [el('span', {}, label), icon('go')];
   return href
-    ? el('a', { class: `as-row ${kind}`, href, target: away ? '_blank' : null, rel: away ? 'noopener' : null, onclick: act }, ...inside)
-    : el('button', { class: `as-row ${kind}`, type: 'button', onclick: act }, ...inside);
+    ? el('a', { class: `as-row g2-box ${kind}`, href, target: away ? '_blank' : null, rel: away ? 'noopener' : null, onclick: act }, ...inside)
+    : el('button', { class: `as-row g2-box ${kind}`, type: 'button', onclick: act }, ...inside);
 };
 export const rows = (ways, kind) => el('ul', { class: 'as-rows' }, ...ways.map((way) => el('li', {}, row(way, kind))));

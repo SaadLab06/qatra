@@ -27,7 +27,7 @@ function writePage() {
 }
 
 function lineOf(item) {
-  const photo = element('img', { src: `/assets/photos/${item.product_id}-360.webp`, alt: '', width: 120, height: 128 });
+  const photo = element('img', { src: `/assets/photos/${item.product_id}-360.webp`, alt: '', width: 120, height: 128, className: 'g2' });
   const about = element(
     'div', {},
     element('h3', {}, item.name[lang]),

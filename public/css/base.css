@@ -17,8 +17,8 @@
   --error: #a3331f;
   --error-panel: #8f2a18;   /* --error on --panel */
   --white: #ffffff;
-  --radius-card: 8px;
-  --radius-control: 8px;
+  --radius-card: 20px;
+  --radius-control: 12px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   --edge: max(32px, calc((100vw - 1696px) / 2)); /* the one margin of every section */
@@ -52,6 +52,62 @@ button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 2px; }
+
+/* ---- Corners ---------------------------------------------------------------------------------
+
+   One curve for every corner. It leaves the straight side with no bend at all, bends more and more, and meets an arc of
+   radius --r at its own bend, so no eye finds where the curve begins. It takes 1.4833 --r of each side: --r is at most a
+   third of the shorter one. What is round, like a pill, stays round.
+
+     .g2         is cut to the curve itself: a picture, or a box with nothing to show outside
+     .g2-box     draws the curve under its content, on ::before, so its focus ring and its shadow stay whole
+     .g2-edge    a .g2-box with a 1px edge: ::before is the edge, and ::after the paper on it, 1px in
+     .g2-hole    is cut to all but the curve
+
+   An element sets --r, and --r-tl, --r-tr, --r-br or --r-bl for a corner that differs, with the background of its own
+   layers. --g2-in draws the curve further in, on the same centres. A browser without shape() gets plain round corners. */
+.g2, .g2-box::before, .g2-edge::after, .g2-hole {
+  --tl: max(0px, var(--r-tl, var(--r)) - var(--g2-in));
+  --tr: max(0px, var(--r-tr, var(--r)) - var(--g2-in));
+  --br: max(0px, var(--r-br, var(--r)) - var(--g2-in));
+  --bl: max(0px, var(--r-bl, var(--r)) - var(--g2-in));
+}
+.g2, .g2-box::before { --g2-in: 0px; }
+.g2-edge::after { --g2-in: 1px; }
+.g2, .g2-box::before, .g2-edge::after { border-radius: var(--tl) var(--tr) var(--br) var(--bl); }
+.g2 { overflow: hidden; }
+.g2-box { position: relative; isolation: isolate; border-radius: var(--r); }
+.g2-box::before, .g2-edge::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.g2-edge { border: 1px solid transparent; }   /* room for the edge, and the edge itself in a forced palette */
+.g2-edge::before { inset: -1px; }
+.g2-edge::after { inset: calc(var(--g2-in) - 1px); }
+
+@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+  .g2, .g2-box::before, .g2-edge::after, .g2-hole {
+    --g2:
+      calc(var(--g2-in) + 1.483331 * var(--tl)) var(--g2-in),
+      /* top right */ hline to calc(100% - var(--g2-in) - 1.483331 * var(--tr)),
+      curve to calc(100% - var(--g2-in) - 0.412215 * var(--tr)) calc(var(--g2-in) + 0.190983 * var(--tr)) with calc(100% - var(--g2-in) - 0.944497 * var(--tr)) var(--g2-in) / calc(100% - var(--g2-in) - 0.67508 * var(--tr)) var(--g2-in),
+      arc to calc(100% - var(--g2-in) - 0.190983 * var(--tr)) calc(var(--g2-in) + 0.412215 * var(--tr)) of var(--tr) cw,
+      curve to calc(100% - var(--g2-in)) calc(var(--g2-in) + 1.483331 * var(--tr)) with calc(100% - var(--g2-in)) calc(var(--g2-in) + 0.67508 * var(--tr)) / calc(100% - var(--g2-in)) calc(var(--g2-in) + 0.944497 * var(--tr)),
+      /* bottom right */ vline to calc(100% - var(--g2-in) - 1.483331 * var(--br)),
+      curve to calc(100% - var(--g2-in) - 0.190983 * var(--br)) calc(100% - var(--g2-in) - 0.412215 * var(--br)) with calc(100% - var(--g2-in)) calc(100% - var(--g2-in) - 0.944497 * var(--br)) / calc(100% - var(--g2-in)) calc(100% - var(--g2-in) - 0.67508 * var(--br)),
+      arc to calc(100% - var(--g2-in) - 0.412215 * var(--br)) calc(100% - var(--g2-in) - 0.190983 * var(--br)) of var(--br) cw,
+      curve to calc(100% - var(--g2-in) - 1.483331 * var(--br)) calc(100% - var(--g2-in)) with calc(100% - var(--g2-in) - 0.67508 * var(--br)) calc(100% - var(--g2-in)) / calc(100% - var(--g2-in) - 0.944497 * var(--br)) calc(100% - var(--g2-in)),
+      /* bottom left */ hline to calc(var(--g2-in) + 1.483331 * var(--bl)),
+      curve to calc(var(--g2-in) + 0.412215 * var(--bl)) calc(100% - var(--g2-in) - 0.190983 * var(--bl)) with calc(var(--g2-in) + 0.944497 * var(--bl)) calc(100% - var(--g2-in)) / calc(var(--g2-in) + 0.67508 * var(--bl)) calc(100% - var(--g2-in)),
+      arc to calc(var(--g2-in) + 0.190983 * var(--bl)) calc(100% - var(--g2-in) - 0.412215 * var(--bl)) of var(--bl) cw,
+      curve to var(--g2-in) calc(100% - var(--g2-in) - 1.483331 * var(--bl)) with var(--g2-in) calc(100% - var(--g2-in) - 0.67508 * var(--bl)) / var(--g2-in) calc(100% - var(--g2-in) - 0.944497 * var(--bl)),
+      /* top left */ vline to calc(var(--g2-in) + 1.483331 * var(--tl)),
+      curve to calc(var(--g2-in) + 0.190983 * var(--tl)) calc(var(--g2-in) + 0.412215 * var(--tl)) with var(--g2-in) calc(var(--g2-in) + 0.944497 * var(--tl)) / var(--g2-in) calc(var(--g2-in) + 0.67508 * var(--tl)),
+      arc to calc(var(--g2-in) + 0.412215 * var(--tl)) calc(var(--g2-in) + 0.190983 * var(--tl)) of var(--tl) cw,
+      curve to calc(var(--g2-in) + 1.483331 * var(--tl)) var(--g2-in) with calc(var(--g2-in) + 0.67508 * var(--tl)) var(--g2-in) / calc(var(--g2-in) + 0.944497 * var(--tl)) var(--g2-in),
+      close;
+  }
+  .g2, .g2-box::before, .g2-edge::after { border-radius: 0; clip-path: shape(from var(--g2)); }
+  .g2-edge::after { inset: -1px; }
+  .g2-hole { clip-path: shape(evenodd from 0 0, hline to 100%, vline to 100%, hline to 0, close, move to var(--g2)); }
+}
 
 /* For screen readers only */
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
