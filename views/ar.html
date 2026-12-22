@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>قطرة، مصابيح من زجاج منفوخ باليد</title>
+  <meta name="description" content="متجر تجريبي لمصابيح من زجاج منفوخ باليد في الجزائر، مع مساعد يجيب من حساب الذكاء الاصطناعي الخاص بالزائر.">
+  <meta name="theme-color" content="#211e1a">
+  <meta name="tensorpass-site-key" content="{{SITE_KEY}}">
+  <link rel="icon" href="/assets/img/mark.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="ar" href="/">
+  <link rel="alternate" hreflang="fr" href="/fr">
+  <link rel="alternate" hreflang="en" href="/en">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/shop.css">
+  <link rel="stylesheet" href="/assets/css/assistant.css">
+  <script src="/assets/vendor/liquid-glass.js" defer></script>
+  <script src="/assets/vendor/light-drop.js" defer></script>
+  <script src="/assets/js/shop.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#lamps">انتقل إلى المصابيح</a>
+
+  <!-- The stage of both effects. The [data-glass] element is a piece of glass the canvas draws (js/hero.js). -->
+  <section class="hero" id="hero">
+    <header class="bar">
+      <a class="logo" href="/">قطرة</a>
+      <nav class="sections" aria-label="أقسام الصفحة">
+        <a href="#lamps">المصابيح</a>
+        <a href="#delivery">التوصيل</a>
+      </nav>
+      <nav class="languages" aria-label="لغات أخرى">
+        <a href="/fr" lang="fr" hreflang="fr">Français</a>
+        <a href="/en" lang="en" hreflang="en">English</a>
+      </nav>
+    </header>
+    <div class="hero-row">
+      <h1 class="hero-title"><span>مصابيح من زجاج </span><span>ننفخها باليد</span></h1>
+      <div class="glass" data-glass>
+        <p>قل للمساعد أي غرفة تريد أن تضيء، فيقترح مصباحًا ويحسب التوصيل إلى ولايتك.</p>
+        <button type="button" class="pill pill-light" data-ask>اسأل المساعد<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M9.500 2.500 15 8l-5.500 5.500"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section class="lamps" id="lamps" aria-labelledby="lamps-title">
+      <div class="lamps-head">
+        <h2 class="title" id="lamps-title">المصابيح</h2>
+        <small></small>
+      </div>
+      <hr class="rule">
+      <noscript><p>تحتاج هذه الصفحة إلى JavaScript لعرض المصابيح والأسعار.</p></noscript>
+      <!-- js/catalogue.js writes the lamps here from /api/products. -->
+      <ul class="grid"></ul>
+    </section>
+
+    <section class="delivery" id="delivery" aria-labelledby="delivery-title">
+      <div class="delivery-photo">
+        <img loading="lazy" decoding="async" width="1440" height="1524" sizes="(max-width: 999px) 100vw, 50vw"
+          srcset="/assets/photos/delivery-800.webp 800w, /assets/photos/delivery.webp 1440w" src="/assets/photos/delivery.webp"
+          alt="صانع زجاج يشكّل كرة من الزجاج المتوهج">
+      </div>
+      <div class="delivery-panel">
+        <h2 class="title" id="delivery-title">سعر التوصيل إلى ولايتك</h2>
+        <hr class="rule">
+        <form data-delivery>
+          <div class="field combo">
+            <label for="wilaya">الولاية</label>
+            <input id="wilaya" type="text" role="combobox" autocomplete="off" spellcheck="false" aria-expanded="false"
+              aria-controls="wilaya-list" aria-autocomplete="list" title="اكتب اسم الولاية أو رقمها">
+            <ul id="wilaya-list" role="listbox" aria-label="الولاية" hidden></ul>
+          </div>
+          <fieldset class="field">
+            <legend>مكان الاستلام</legend>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="method" value="home" checked>إلى باب المنزل</label>
+              <label class="choice"><input type="radio" name="method" value="desk">من مكتب شركة التوصيل</label>
+            </div>
+          </fieldset>
+          <output class="fare" for="wilaya" aria-live="polite"><span class="fare-price"></span><span class="fare-days"></span></output>
+        </form>
+        <p class="ordering">تطلب من المساعد، وتوافق على تفاصيل الطلب قبل تسجيله، ثم تدفع نقدًا عند الاستلام.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>هذا متجر تجريبي: لا تُباع هنا مصابيح ولا يُشحن أي طلب. مؤثرا الزجاج والقطرة من <span lang="en" dir="ltr">DivveFlow (@divwitholly)</span>.</p>
+    <p>الصور من <span lang="en" dir="ltr">Unsplash</span>، بعدسة 
+      <a href="https://unsplash.com/photos/white-pendant-lamp-turned-on-in-room-zFadHgRN860" dir="ltr" lang="en">Will Cook</a>،
+      <a href="https://unsplash.com/photos/person-holding-tool-GRIONA8qLLc" dir="ltr" lang="en">Edward Howell</a>،
+      <a href="https://unsplash.com/photos/closeup-photography-of-turned-on-light-bulbs-EKrGjcqnyNQ" dir="ltr" lang="en">Jenn</a>،
+      <a href="https://unsplash.com/photos/a-lit-candle-is-sitting-on-a-table-AIeSe5w53Hc" dir="ltr" lang="en">Nienke Burgers</a>،
+      <a href="https://unsplash.com/photos/a-green-lamp-sitting-on-top-of-a-wooden-table-LAVkkgrBPwI" dir="ltr" lang="en">Alex Ugolkov</a>،
+      <a href="https://unsplash.com/photos/a-light-bulb-hanging-from-the-side-of-a-brick-wall-KHaQaAhbDZc" dir="ltr" lang="en">Saket Gandhi</a>،
+      <a href="https://unsplash.com/photos/shallow-focus-photography-of-light-bulb-I8oLKKQhyZA" dir="ltr" lang="en">Devin Avery</a>،
+      <a href="https://unsplash.com/photos/black-and-brown-lamp-turned-on-during-nighttime-_wMNkHdjEts" dir="ltr" lang="en">David Gabrić</a>،
+      <a href="https://unsplash.com/photos/3-lighted-candles-on-brown-wooden-table-pRmOosBRJ2M" dir="ltr" lang="en">Daniel Lim</a>،
+      <a href="https://unsplash.com/photos/two-pendant-lamps-cCckADRYOxo" dir="ltr" lang="en">Chirayu Trivedi</a>.</p>
+  </footer>
+</body>
+</html>

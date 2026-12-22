@@ -1,0 +1,15 @@
+services:
+  qatra:
+    build: .
+    ports:
+      - "127.0.0.1:4710:4710"
+    environment:
+      TENSORPASS_SITE_KEY: ${TENSORPASS_SITE_KEY:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    restart: unless-stopped

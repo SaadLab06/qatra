@@ -1,0 +1,63 @@
+/* The order page. body[data-state] picks what shows: loading, open, confirmed, missing or failed. */
+
+body { display: grid; grid-template: auto 1fr auto auto / minmax(0, 1fr); min-height: 100svh; }
+.bar { margin-inline: var(--edge); }
+
+[data-when] { display: none; }
+body[data-state="open"] [data-when~="open"],
+body[data-state="confirmed"] [data-when~="confirmed"],
+body[data-state="missing"] [data-when~="missing"],
+body[data-state="failed"] [data-when~="failed"] { display: block; }
+
+main { padding: 56px var(--edge) var(--section); }
+.title:focus { outline: 0; }
+.ref { margin-block-end: 8px; font-size: 16px; line-height: 24px; color: var(--muted); }
+.order-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-block-end: var(--step); }
+.order-body { display: grid; grid-template-columns: 49.274% 36.628%; justify-content: space-between; align-items: start; padding-block-start: var(--step); }
+.receipt { grid-area: 1 / 2; }
+.contact { grid-area: 1 / 1; }
+main h2:not(.hidden) { font-size: 32px; line-height: 40px; }
+body[data-state="confirmed"] .title { color: var(--ok); }
+
+.private { max-width: 560px; font-size: 16px; line-height: 24px; color: var(--muted); text-wrap: pretty; }
+.contact form { display: grid; gap: 16px; }
+.contact .private + h2 { margin-block: 56px 32px; }
+.contact .pill { width: 304px; margin-block-start: 16px; }
+.hint, .field .error { min-height: 24px; }
+.error:empty { display: none; }
+.field:has(.error:not(:empty)) .hint { display: none; } /* the error takes the hint's place, so nothing moves */
+.next { max-width: 560px; }
+.next > * + * { margin-block-start: 12px; }
+
+.receipt li {
+  display: grid; grid-template-columns: 120px 1fr auto; column-gap: var(--gutter);
+  padding-block-end: 24px; margin-block-end: 24px; border-block-end: 1px solid var(--rule);
+}
+.receipt img { width: 120px; height: 128px; border-radius: var(--radius-card); background: var(--panel); object-fit: cover; }
+.receipt small { display: block; margin-block-start: 4px; font-size: 16px; line-height: 24px; color: var(--muted); }
+.receipt strong { align-self: end; font-weight: 400; white-space: nowrap; }
+.receipt dl div { display: flex; justify-content: space-between; gap: 20px; padding-block-end: 12px; }
+.receipt dt { color: var(--muted); }
+.receipt dd { white-space: nowrap; }
+.receipt .total { align-items: baseline; margin-block-start: 12px; padding-block: 24px 0; border-block-start: 1px solid var(--rule); }
+.receipt .total dt { color: var(--ink); }
+.receipt .total dd { font-size: 32px; line-height: 40px; }
+
+.notice .title { padding-block-end: var(--step); }
+.notice p { max-width: 640px; padding-block: var(--step); text-wrap: pretty; }
+.notice .pill { width: 304px; }
+
+@media (max-width: 999px) {
+  .order-body { grid-template-columns: 1fr; row-gap: 56px; }
+  .receipt, .contact { grid-area: auto; }
+  .contact .private + h2 { margin-block-start: 32px; }
+}
+@media (max-width: 599px) {
+  main { padding-block-start: 24px; }
+  /* Beside the title there is room for the arrow alone. */
+  .order-head .link { justify-content: flex-end; min-width: 44px; }
+  .order-head .link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .receipt li { grid-template-columns: 80px 1fr auto; column-gap: 16px; padding-block-end: 16px; margin-block-end: 16px; }
+  .receipt img { width: 80px; height: 100px; }
+  .contact .pill, .notice .pill { width: 100%; }
+}

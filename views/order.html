@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>قطرة</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#fbf7f4">
+  <link rel="icon" href="/assets/img/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/order.css">
+  <script src="/assets/js/order.js" type="module"></script>
+</head>
+<!-- js/order.js writes every [data-text] from js/order-strings.js, in the visitor's language, then shows one state. -->
+<body data-state="loading">
+  <header class="bar">
+    <a class="logo" data-home="" data-text="brand" href="/"></a>
+    <nav class="sections">
+      <a data-home="#lamps" data-text="lampsLink" href="/#lamps"></a>
+      <a data-home="#delivery" data-text="deliveryLink" href="/#delivery"></a>
+    </nav>
+    <nav class="languages">
+      <a href="?lang=ar" lang="ar" hreflang="ar">العربية</a>
+      <a href="?lang=fr" lang="fr" hreflang="fr">Français</a>
+      <a href="?lang=en" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="notice" data-when="missing">
+      <h1 class="title" data-text="missingTitle" tabindex="-1"></h1>
+      <hr class="rule">
+      <p data-text="missingWhy"></p>
+      <a class="pill" data-home="" href="/"><span data-text="back"></span><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M9.500 2.500 15 8l-5.500 5.500"/></svg></a>
+    </section>
+
+    <section class="notice" data-when="failed">
+      <h1 class="title" data-text="failedTitle" tabindex="-1"></h1>
+      <hr class="rule">
+      <p data-text="failedWhy"></p>
+    </section>
+
+    <div data-when="open confirmed">
+      <p class="ref"><span data-text="reference"></span> <bdi dir="ltr" data-ref></bdi></p>
+      <div class="order-head">
+        <h1 class="title" data-when="open" data-text="openTitle"></h1>
+        <h1 class="title" data-when="confirmed" data-text="confirmedTitle" tabindex="-1"></h1>
+        <a class="link" data-home="" href="/"><svg class="arrow arrow-back" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M9.500 2.500 15 8l-5.500 5.500"/></svg><span data-text="back"></span></a>
+      </div>
+      <hr class="rule">
+      <div class="order-body">
+        <section class="receipt" aria-labelledby="receipt-title">
+          <h2 class="hidden" id="receipt-title" data-text="receipt"></h2>
+          <ul data-items></ul>
+          <dl>
+            <div><dt data-text="lamps"></dt><dd data-subtotal></dd></div>
+            <div><dt data-delivery></dt><dd data-fare></dd></div>
+            <div class="total"><dt data-text="total"></dt><dd data-total></dd></div>
+          </dl>
+        </section>
+
+        <section class="contact" data-when="open" aria-labelledby="contact-title">
+          <p class="private" data-text="private"></p>
+          <h2 id="contact-title" data-text="contact"></h2>
+          <form novalidate>
+            <div class="field">
+              <label for="name" data-text="name"></label>
+              <input id="name" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="name-error">
+              <p class="error" id="name-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="phone" data-text="phone"></label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required
+                aria-describedby="phone-hint phone-error">
+              <p class="hint" id="phone-hint"><span data-text="phoneHint"></span> <bdi dir="ltr">0551 23 45 67</bdi></p>
+              <p class="error" id="phone-error" role="alert"></p>
+            </div>
+            <button class="pill" type="submit"><span data-text="confirm"></span><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M9.500 2.500 15 8l-5.500 5.500"/></svg></button>
+            <p class="error" id="form-error" role="alert"></p>
+          </form>
+        </section>
+
+        <section class="contact next" data-when="confirmed">
+          <h2 data-text="next"></h2>
+          <p data-text="nextCall"></p>
+          <p data-days></p>
+          <p class="private" data-text="nextDemo"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <hr class="rule">
+  <footer class="foot"><p data-text="demo"></p></footer>
+</body>
+</html>

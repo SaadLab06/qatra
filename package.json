@@ -1,0 +1,27 @@
+{
+  "name": "qatra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A fictional demo store for hand-blown glass lamps, built to show AI Connect calling a site's own MCP server.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "esbuild sdk/aiconnect.js sdk/aiconnect-callback.js --bundle --format=esm --target=es2022 --minify --legal-comments=eof --outdir=build",
+    "prestart": "npm run build",
+    "start": "node server.mjs",
+    "pretest": "npm run build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/reem-kufi": "^5.3.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@tensorpass/aiconnect": "^0.1.26"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

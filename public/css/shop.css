@@ -1,0 +1,161 @@
+/* The shop: the hero, the lamps and the delivery price. */
+
+:root { --hero-title: 80px; --hero-line: 1; }
+:lang(ar) { --hero-title: 88px; --hero-line: 1.2; }
+
+/* ---- Hero ------------------------------------------------------------------------------------
+   The picture is a CSS background, so the page looks right before and without WebGL; js/hero.js hands the same address
+   to the glass script. Both centre the picture and cover the hero, so each crop puts the lamp where it must be: the
+   headline starts on the right in Arabic and on the left in the other languages. */
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+  height: min(880px, 100svh); min-height: 600px;
+  padding-inline: var(--edge); padding-block-end: 48px;
+  background: var(--ink) url("/assets/photos/hero-ltr.webp") center / cover;
+  color: var(--white);
+}
+[dir="rtl"] .hero { background-image: url("/assets/photos/hero-rtl.webp"); }
+@media (max-width: 999px) and (max-aspect-ratio: 1/1) { :root .hero { background-image: url("/assets/photos/hero-tablet.webp"); } }
+@media (max-aspect-ratio: 3/5) { :root .hero { background-image: url("/assets/photos/hero-phone.webp"); } }
+/* One neutral darkening under the headline: as much as the white glints on the tiles need for 3:1, and no more. */
+.hero::after {
+  --shade: 0.46; --shade-full: 252px; --shade-end: 416px;
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to top, rgb(33 30 26 / var(--shade)) var(--shade-full), transparent var(--shade-end));
+}
+.hero :focus-visible { outline-color: var(--white); }
+.hero-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end; }
+
+/* The baseline of the last line sits on the panel's bottom edge. --drop is what the font keeps under the baseline, half
+   the free line height plus the descent, in em. */
+.hero-title {
+  --drop: 0.1625;
+  grid-column: span 3; font-size: var(--hero-title); line-height: var(--hero-line); margin-block-end: calc(var(--drop) * -1em);
+}
+:lang(ar) .hero-title { --drop: 0.28; }
+[dir="ltr"] .hero-title { letter-spacing: -0.03em; }
+.hero-title span { display: block; }
+
+/* The glass gives back the light the hero's darkening takes, so the tiles bending in its rim stay visible. The tint
+   under the words fades out before the rim. */
+.glass { position: relative; isolation: isolate; display: grid; gap: 32px; padding: 24px; border-radius: 16px; }
+.glass::before, .glass::after { content: ""; position: absolute; }
+.glass::before { inset: 0; z-index: -2; border-radius: inherit; backdrop-filter: brightness(1.9); }
+.glass::after { inset: 12px; z-index: -1; background: rgb(33 30 26 / 0.68); filter: blur(8px); }
+.no-webgl .glass::before { background: rgb(33 30 26 / 0.7); backdrop-filter: none; }
+.no-webgl .glass::after { display: none; }
+.glass p { text-wrap: pretty; }
+/* The light drop hides the cursor in the hero. Over a control the drop fades and the cursor returns. */
+.hero.ld-no-cursor :is(a, button), .hero.ld-no-cursor :is(a, button) * { cursor: pointer !important; }
+
+/* ---- Lamps ----------------------------------------------------------------------------------- */
+
+.lamps { padding: var(--section) var(--edge); }
+.lamps-head { display: flex; align-items: flex-start; gap: 12px; padding-block-end: var(--step); }
+.lamps-head small { font-size: 20px; line-height: 28px; }
+.lamps > p { padding-block-start: var(--step); }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 64px var(--gutter); padding-block-start: var(--step); }
+.card { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: start; }
+.card:focus-visible { border-radius: var(--radius-card); }
+.card span { display: block; }
+.card .photo { overflow: hidden; aspect-ratio: 4 / 5; margin-block-end: 16px; border-radius: var(--radius-card); background: var(--panel); }
+.card img { width: 100%; height: 100%; object-fit: cover; transition: scale 400ms var(--ease); }
+.card .name { text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.card .more { margin-block-start: 4px; font-size: 16px; line-height: 24px; color: var(--muted); }
+/* .is-shown is the lamp the assistant points at (js/assistant/walkthrough.js). */
+.is-shown .card img { scale: 1.03; }
+.is-shown .name { text-decoration-line: underline; }
+@media (hover: hover) {
+  .card:hover img { scale: 1.03; }
+  .card:hover .name { text-decoration-line: underline; }
+}
+
+/* ---- Delivery: two exact halves -------------------------------------------------------------- */
+
+.delivery { display: grid; grid-template-columns: 1fr 1fr; min-height: 764px; background: var(--panel); }
+.delivery-photo { position: relative; }
+.delivery-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.delivery-panel { display: flex; flex-direction: column; padding: 32px; padding-inline-end: var(--edge); }
+.delivery-panel .rule { margin-block: var(--step); background: var(--muted-panel); opacity: 0.35; }
+.delivery-panel :is(label, legend) { color: var(--muted-panel); }
+.delivery-panel form { display: flex; flex: 1; flex-direction: column; }
+.delivery-panel .field { width: 100%; max-width: 504px; }
+.delivery-panel .field + .field { margin-block-start: 48px; }
+
+.combo ul {
+  position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 2; overflow: hidden;
+  background: var(--page); border-end-start-radius: var(--radius-control); border-end-end-radius: var(--radius-control);
+}
+.combo li { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding-inline: 16px; cursor: pointer; }
+.combo li span { font-size: 16px; color: var(--muted); }
+.combo li[aria-selected="true"], .combo li:not(.none):hover { background: var(--rule); }
+.combo li.none { cursor: default; font-size: 16px; color: var(--muted); }
+
+.choices { display: flex; flex-wrap: wrap; gap: 0 32px; }
+.delivery-panel .choice { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 20px; color: var(--ink); cursor: pointer; }
+.choice input { appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border: 1px solid var(--ink); border-radius: 50%; cursor: pointer; }
+.choice input:checked { border-color: var(--focus); background: radial-gradient(circle, var(--focus) 5px, transparent 5.5px); }
+.choice input:focus-visible { border-radius: 50%; }
+
+.fare { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 20px; margin-block-start: auto; padding-block-start: 48px; }
+.fare-price { font-size: var(--title); line-height: 1.2; white-space: nowrap; }
+.fare-days { color: var(--muted-panel); }
+.fare-days[role="alert"] { color: var(--error-panel); }
+.ordering { margin-block-start: 16px; font-size: 16px; line-height: 24px; color: var(--muted-panel); text-wrap: pretty; }
+
+/* ---- Narrower screens ------------------------------------------------------------------------ */
+
+/* Small laptops: a glass panel that never gets narrower than its words. */
+@media (min-width: 1000px) and (max-width: 1240px) {
+  :root { --hero-title: 64px; }
+  :lang(ar) { --hero-title: 72px; }
+  .hero-row { grid-template-columns: 1fr 280px; }
+  .hero-title { grid-column: auto; }
+}
+@media (min-width: 1000px) and (max-width: 1360px) {
+  .glass { padding: 20px; }
+  .glass .pill { gap: 8px; padding-inline: 20px; }
+}
+
+/* Tablets and phones: the headline above a full-width panel, two lamps a row. */
+@media (max-width: 999px) {
+  :root { --hero-title: 56px; }
+  :lang(ar) { --hero-title: 60px; }
+  .hero { height: 100svh; padding-block-end: 32px; }
+  .hero::after { --shade: 0.46; --shade-full: 440px; --shade-end: 620px; }
+  .hero-row { grid-template-columns: 1fr; gap: 32px; }
+  .hero-title { grid-column: auto; margin: 0; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .delivery { grid-template-columns: 1fr; }
+  .delivery-panel { order: -1; min-height: 560px; padding-inline: var(--edge); }
+  .delivery-photo { aspect-ratio: 4 / 5; }
+}
+/* A tablet on its side is too low for the two to stack. */
+@media (min-width: 860px) and (max-width: 999px) and (min-aspect-ratio: 5/4) {
+  .hero::after { --shade-full: 252px; --shade-end: 416px; }
+  .hero-row { grid-template-columns: 1fr 280px; gap: var(--gutter); }
+  .hero-title { margin-block-end: calc(var(--drop) * -1em); }
+  .glass { padding: 20px; }
+  .glass .pill { gap: 8px; padding-inline: 20px; }
+}
+@media (max-width: 599px) {
+  :root { --hero-title: 36px; }
+  :lang(ar) { --hero-title: 40px; }
+  .hero { padding-block-end: 20px; }
+  .hero::after { --shade: 0.36; --shade-full: 340px; --shade-end: 520px; }
+  .glass::before { backdrop-filter: brightness(1.5); }
+  .hero-row { gap: 20px; }
+  .glass { gap: 20px; padding: 20px; }
+  .lamps-head small { font-size: 16px; line-height: 24px; }
+  .grid { row-gap: 32px; }
+  .card .photo { margin-block-end: 12px; }
+  .card .more { font-size: 14px; line-height: 20px; }
+  .delivery-panel { padding-block: 40px; }
+  .delivery-panel .choice { font-size: 18px; }
+  .fare-price { font-size: 56px; }
+}
+@media (max-width: 359px) {
+  :root, :lang(ar) { --hero-title: 30px; }
+  .card { font-size: 16px; }
+}

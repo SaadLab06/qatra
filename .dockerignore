@@ -1,0 +1,7 @@
+.design/
+.git/
+.env
+build/
+node_modules/
+photos-src/
+*.log
