@@ -10,8 +10,13 @@ const HEADING = /^\s*#{1,6}\s+/;
 const BOLD = /\*\*(\S(?:.*?\S)?)\*\*/g;
 const ORDER_LINK = /\[([^\]\n]{1,120})\]\((?:https?:\/\/[^\s/()]+)?\/order\/QT-[2-9A-HJKMNP-Z]{6}\)/g;
 
-// The page draws its own button to an order, so a link to one keeps only its words.
-const cleaned = (text, lang) => withPageAmounts(text.replace(ORDER_LINK, '$1'), lang);
+const HALF_MARK = /(^|\n)[ \t]*(?:\d{1,2}[.)]?|[-*•]|#{1,6})$/;
+// The end of a sentence with more after it. A point after a number or a single letter ends none.
+const SENTENCE = /(?:(?<![\s\d.][\p{L}\d]?)\.|[!?؟])["»”)]*\s+(?=\S)/u;
+
+// The page draws its own way to an order, so a link to one keeps only its words. `lang` is the page's language, for
+// the look of the amounts.
+export const cleaned = (text, lang) => withPageAmounts(text.replace(ORDER_LINK, '$1'), lang);
 
 // The text as runs, `{ text, bold }`.
 export function runsOf(line) {
@@ -30,7 +35,47 @@ export function runsOf(line) {
   return runs;
 }
 
-// `lang` is the page's language, for the look of the amounts.
+// An answer still being written, cut after a whole word: a list mark with nothing after it waits, and a bold name is
+// bold from its first word.
+export function soFar(text) {
+  const shown = text.replace(HALF_MARK, '$1').trimEnd();
+  const line = shown.slice(shown.lastIndexOf('\n') + 1);
+  if (line.split('**').length % 2) {
+    return shown;
+  }
+  return shown.endsWith('**') ? shown.slice(0, -2) : `${shown}**`;
+}
+
+// The runs of a line cut in two at `end`.
+function cutRuns(runs, end) {
+  const [before, after] = [[], []];
+  let at = 0;
+  for (const { text, bold } of runs) {
+    const here = Math.min(Math.max(end - at, 0), text.length);
+    if (here) before.push({ text: text.slice(0, here), bold });
+    if (here < text.length) after.push({ text: text.slice(here), bold });
+    at += text.length;
+  }
+  return [before, after];
+}
+
+// The first line of an answer is its headline. When it is a whole paragraph, only its first sentence is.
+export function withLead(blocks) {
+  const [first, ...rest] = blocks;
+  if (first?.kind !== 'line') {
+    return blocks;
+  }
+  const [runs] = first.items;
+  const text = runs.map((run) => run.text).join('');
+  const end = SENTENCE.exec(text);
+  if (!end) {
+    return [{ kind: 'lead', items: [runs] }, ...rest];
+  }
+  const [lead, more] = cutRuns(runs, end.index + end[0].length);
+  lead.at(-1).text = lead.at(-1).text.trimEnd();
+  return [{ kind: 'lead', items: [lead] }, { kind: 'line', items: [more] }, ...rest];
+}
+
 export function blocksOf(answer, lang) {
   const blocks = [];
   let open = null; // the list or paragraph the next line may join

@@ -76,6 +76,8 @@ test('the pages carry the site key and a Content-Security-Policy', async () => {
     const response = await fetch(base + path);
     assert.equal(await response.text(), `<p id="${id}" data-site-key="${KEY}"></p>`);
     assert.match(response.headers.get('content-security-policy'), /script-src 'self';.*connect-src 'self' https:\/\/openrouter\.ai/);
+    // Without no-transform, Cloudflare adds a script that the policy blocks.
+    assert.equal(response.headers.get('cache-control'), 'no-cache, no-transform');
   }
   assert.equal(await (await fetch(`${base}/.well-known/tensorpass-site.txt`)).text(), `tensorpass-key=${KEY}\n`);
 });
@@ -103,6 +105,7 @@ test('files come with their type, compressed, and are not sent twice', async () 
     '/vendor/aiconnect.js': 'text/javascript; charset=utf-8',
     '/vendor/aiconnect-callback.js': 'text/javascript; charset=utf-8',
     '/vendor/fonts/reem-kufi/400.css': 'text/css; charset=utf-8',
+    '/vendor/fonts/geist/files/geist-latin-wght-normal.woff2': 'font/woff2',
     '/vendor/fonts/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2': 'font/woff2',
   };
   for (const [path, type] of Object.entries(types)) {

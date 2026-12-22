@@ -3,6 +3,7 @@
 import { showCatalogue } from './catalogue.js';
 import { showDelivery } from './delivery.js';
 import { setHero } from './hero.js';
+import { smallPhoto } from './page.js';
 import { price, STRINGS } from './strings.js';
 
 const { lang } = document.documentElement;
@@ -28,7 +29,7 @@ const assistant = lamps.then(async (shown) => {
     hero,
     siteKey: document.querySelector('meta[name="tensorpass-site-key"]').content,
     lamps: shown.map(({ product, item }) => [
-      product.id, { node: item, name: product.name[lang], price: price(product.price_dzd, lang) },
+      product.id, { node: item, name: product.name[lang], price: price(product.price_dzd, lang), photo: smallPhoto(product.photo) },
     ]),
     delivery: document.querySelector('[data-delivery]'),
   });

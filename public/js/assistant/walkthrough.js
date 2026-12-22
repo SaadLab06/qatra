@@ -1,18 +1,17 @@
 // The walkthrough: the page dims for a moment with a bright opening over one thing, a ring stays on it, and a small
-// card beside it says why, with Back, Next and Stop. It only points. Clicks go through it, and it never clicks or
+// card beside it says why, with Back, Next and a way out. It only points. Clicks go through it, and it never clicks or
 // types for the visitor. What it stands on is laid in the page's own coordinates, so it scrolls with the page.
 
 import { withPageAmounts } from './amounts.js';
-import { el } from './dom.js';
-import { play } from './motion.js';
+import { el, iconButton } from './dom.js';
+import { MS, play } from './motion.js';
 import { sceneOf } from './place.js';
 
 const AROUND = 8;
 const DIM_MS = 3000;
-const GLIDE_MS = 320;
 
-// `spots` gives the element and the name of each target. `onStep(step)` runs as a step starts, with the rectangles of
-// the window to keep clear, and `onEnd()` once the walk is over.
+// `spots` gives the element and the name of each target. `onStep(kept)` runs as a step starts, with the
+// rectangles of the window to keep clear, and `onEnd()` once the walk is over.
 export function createWalkthrough({ lang, words, rtl, spots, onStep, onEnd }) {
   const shade = el('div', { class: 'as-shade' });
   const ring = el('div', { class: 'as-ring' });
@@ -20,13 +19,12 @@ export function createWalkthrough({ lang, words, rtl, spots, onStep, onEnd }) {
 
   const count = el('p', { class: 'as-count' });
   const title = el('h2', { class: 'as-card-title', id: 'as-card-title' });
-  const note = el('p', { class: 'as-card-note', id: 'as-card-note', dir: 'auto' });
-  const bar = el('span', { class: 'as-bar', 'aria-hidden': 'true' });
-  const back = el('button', { class: 'as-second', type: 'button', onclick: () => go(step - 1) }, words.back);
-  const next = el('button', { class: 'as-main', type: 'button', onclick: () => (step + 1 < stops.length ? go(step + 1) : stop()) });
-  const quit = el('button', { class: 'as-plain', type: 'button', onclick: () => stop() }, words.stop);
+  const note = el('p', { class: 'as-note', id: 'as-card-note', dir: 'auto' });
+  const back = el('button', { class: 'as-text', type: 'button', onclick: () => go(step - 1) }, words.back);
+  const next = el('button', { class: 'as-pill', type: 'button', onclick: () => (step + 1 < stops.length ? go(step + 1) : stop()) });
+  const quit = iconButton('close', words.stop, () => stop());
   const card = el('section', { class: 'as-card', role: 'dialog', 'aria-labelledby': 'as-card-title', 'aria-describedby': 'as-card-note' },
-    bar, el('div', { class: 'as-card-head' }, title, count), note, el('div', { class: 'as-choices' }, next, back, quit));
+    el('div', { class: 'as-card-head' }, title, count, quit), note, el('div', { class: 'as-choices' }, next, back));
 
   let stops = [];
   let step = -1;
@@ -73,11 +71,8 @@ export function createWalkthrough({ lang, words, rtl, spots, onStep, onEnd }) {
     title.textContent = name;
     note.textContent = withPageAmounts(reason, lang);
     count.textContent = words.count(step + 1, stops.length);
-    bar.style.setProperty('--as-part', (step + 1) / stops.length);
-    for (const part of [count, back, quit]) {
-      part.hidden = stops.length === 1; // Done is enough
-    }
-    back.disabled = step === 0;
+    count.hidden = stops.length === 1;
+    back.hidden = step === 0;
     next.textContent = step + 1 < stops.length ? words.next : words.done;
     light(node);
 
@@ -86,16 +81,16 @@ export function createWalkthrough({ lang, words, rtl, spots, onStep, onEnd }) {
       void play(spot, [
         { translate: before.spot, width: before.width, height: before.height },
         { translate: spot.style.translate, width: spot.style.width, height: spot.style.height },
-      ], GLIDE_MS);
+      ], MS.glide);
     }
-    void play(card, [{ opacity: 0, translate: `${scene.x}px ${scene.y + 6}px` }, { opacity: 1, translate: `${scene.x}px ${scene.y}px` }], 220);
+    void play(card, [{ opacity: 0, translate: `${scene.x}px ${scene.y + 6}px` }, { opacity: 1, translate: `${scene.x}px ${scene.y}px` }], MS.base);
     window.scrollTo({ top: scene.scroll }); // smooth, unless the visitor asked for less motion (css/base.css)
 
     clearTimeout(dimmed);
     shade.classList.add('as-on');
     dimmed = setTimeout(() => shade.classList.remove('as-on'), DIM_MS);
     next.focus({ preventScroll: true });
-    onStep(step, [box, { x: scene.x, y: scene.y, width: card.offsetWidth, height: card.offsetHeight }]
+    onStep([box, { x: scene.x, y: scene.y, width: card.offsetWidth, height: card.offsetHeight }]
       .map((rectangle) => ({ ...rectangle, y: rectangle.y - scene.scroll })));
   }
 

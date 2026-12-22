@@ -16,13 +16,17 @@ export function el(name, props = {}, ...children) {
 }
 
 const SHAPES = {
-  drop: 'M12 3.2C12 8.4 5.6 11 5.6 15.4a6.4 6.4 0 0 0 12.8 0C18.4 11 12 8.4 12 3.2Z',
-  close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
-  clear: 'M5 7.5h14M9.5 7.5V5h5v2.5M7 7.5l.8 11.5h8.4L17 7.5',
-  side: 'M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19',
-  send: 'M12 19V5.5M6 11.5l6-6 6 6',
-  stop: 'M8 8h8v8H8z',
-  tick: 'M6.5 12.5l3.6 3.6 7.4-8',
+  ask: 'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7.8a2.5 2.5 0 0 1-2.5 2.5H8.6L4 20.6z',
+  past: 'M3.3 12a8.7 8.7 0 1 0 2.7-6.3L3.3 8.3M3.3 3.7v4.6h4.6M12 7.3V12l3.3 1.9',
+  fresh: 'M12.5 20.3h8M15.7 4.5a2.2 2.2 0 0 1 3.1 3.1L7.5 18.9l-4.1 1.1 1.1-4.1z',
+  close: 'M5.8 5.8l12.4 12.4M18.2 5.8L5.8 18.2',
+  go: 'M4.8 12h14.4M13 5.8l6.2 6.2-6.2 6.2',
+  back: 'M14.8 6l-6 6 6 6',
+  fold: 'M6 9.2l6 6 6-6',
+  latest: 'M12 4.8v14.4M5.8 13l6.2 6.2 6.2-6.2',
+  send: 'M12 19.2V4.8M5.8 11L12 4.8l6.2 6.2',
+  stop: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  remove: 'M4 6.7h16M9 6.7V4.5h6v2.2M6.3 6.7l.8 13h9.8l.8-13M10 10.8v5M14 10.8v5',
 };
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -33,7 +37,21 @@ export function icon(name) {
   svg.classList.add('as-icon', `as-icon-${name}`);
   const path = document.createElementNS(SVG, 'path');
   path.setAttribute('d', SHAPES[name]);
-  path.setAttribute('pathLength', '1'); // so the tick can draw itself, whatever its length
   svg.append(path);
   return svg;
 }
+
+// A round button with an icon alone.
+export const iconButton = (name, label, act) => (
+  el('button', { class: 'as-round', type: 'button', 'aria-label': label, title: label, onclick: act }, icon(name))
+);
+
+// A way on: a row of words with an arrow. `kind` is as-ask for a question to try, as-go for somewhere to go. A row is
+// `{ label, act }`, or `{ label, href }` with `away` for another site.
+export const row = ({ label, act, href, away }, kind) => {
+  const inside = [el('span', {}, label), icon('go')];
+  return href
+    ? el('a', { class: `as-row ${kind}`, href, target: away ? '_blank' : null, rel: away ? 'noopener' : null, onclick: act }, ...inside)
+    : el('button', { class: `as-row ${kind}`, type: 'button', onclick: act }, ...inside);
+};
+export const rows = (ways, kind) => el('ul', { class: 'as-rows' }, ...ways.map((way) => el('li', {}, row(way, kind))));

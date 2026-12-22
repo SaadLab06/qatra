@@ -75,14 +75,18 @@ The layout uses logical CSS properties, so one style sheet serves both direction
 
 | File | Role |
 | --- | --- |
-| `conversation.js` | Drives `runConversation` with the guards, Stop, the approval of orders, and the record kept in `sessionStorage` |
+| `conversation.js`, `chats.js` | Drive `runConversation` with the guards, Stop and the approval of orders, and keep the last ten chats in `sessionStorage` |
 | `transcript.js` | Reads the messages: words, lamps to show, what became of an order |
 | `policy.js` | The instructions, and which tools wait for the visitor |
 | `tools.js`, `stops.js` | The shop's `McpToolSource` and the page's own tool, `show_on_page`, as one source |
 | `connection.js` | The account that answers, and the ways to connect one |
-| `panel.js`, `place.js`, `motion.js` | The button and the window, which can be dragged |
+| `launcher.js`, `panel.js`, `composer.js` | The button, the window and the question box |
+| `glide.js`, `sheet.js`, `motion.js` | How the window follows the height of what is in it, the sheet of a phone, and the timings |
 | `thread.js`, `answer.js`, `receipt.js`, `dom.js` | Draw the conversation |
-| `walkthrough.js` | Points at the lamps of an answer |
+| `pace.js`, `working.js` | The words of an answer as they come in, and the line that names what the assistant is doing |
+| `next.js` | The questions offered under an answer |
+| `past.js` | The past chats |
+| `walkthrough.js`, `place.js` | Point at the lamps of an answer |
 | `words.js` | The words in the three languages, the SDK's failure codes included |
 
 **The visitor types first.** With no account connected, the question stays in the conversation, with the ways to connect one under it: AI Wallet, OpenRouter, and TensorPass when the shop has a site key. It goes out by itself once an account answers.
@@ -93,7 +97,7 @@ The layout uses logical CSS properties, so one style sheet serves both direction
 
 **An order whose answer got lost is not sent again silently.** A refusal of the shop comes back as an answer. When a call fails in any other way, the shop may have acted, so the page says that the outcome is unknown, tells the model the same, and warns on the card of the next order.
 
-**Disconnecting forgets the conversation**, which the tab otherwise keeps across the languages.
+**Disconnecting forgets every chat.** Until then the tab keeps the last ten, across the languages, and closing it forgets them too. A visitor can open or delete each one.
 
 ## What the customer approves is what the server orders
 
@@ -145,7 +149,7 @@ The server writes the key into the pages and publishes it at `/.well-known/tenso
 
 - The MCP endpoint and the origin check start from the [web components example](https://github.com/tensorpass/aiconnect/tree/main/examples/web-components) of AI Connect, Copyright 2026 TensorPass, Apache-2.0.
 - The glass and the cursor effects are Liquid Glass Kit and Light Drop Kit by DivveFlow (@divwitholly).
-- The fonts are Reem Kufi and IBM Plex Sans Arabic, from Fontsource.
+- The fonts are Reem Kufi, IBM Plex Sans Arabic and Geist, all under the SIL Open Font License, from Fontsource. Geist is the assistant's.
 - The photographs are by Will Cook, Edward Howell, Jenn, Nienke Burgers, Alex Ugolkov, Saket Gandhi, Devin Avery, David Gabrić, Daniel Lim and Chirayu Trivedi, on Unsplash. [CREDITS.md](public/photos/CREDITS.md) names the page of each.
 
 The code of this repository is under the [Apache License 2.0](LICENSE). Two things in it are not:

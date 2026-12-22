@@ -21,8 +21,9 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // AI Connect for the browser, as `npm run build` bundles it from sdk/.
 const BUILD_DIR = join(ROOT, 'build');
 const BUILD_FILES = new Set(['aiconnect.js', 'aiconnect-callback.js']);
-const FONT_DIRS = new Map(['reem-kufi', 'ibm-plex-sans-arabic'].map((name) => [
-  name, dirname(fileURLToPath(import.meta.resolve(`@fontsource/${name}/package.json`))),
+const FONTS = { 'reem-kufi': '@fontsource', 'ibm-plex-sans-arabic': '@fontsource', geist: '@fontsource-variable' };
+const FONT_DIRS = new Map(Object.entries(FONTS).map(([name, scope]) => [
+  name, dirname(fileURLToPath(import.meta.resolve(`${scope}/${name}/package.json`))),
 ]));
 
 const SITE_KEY = /^tpk_[\w-]+$/;
@@ -32,6 +33,8 @@ const MAX_MCP_BYTES = 64 * 1024;
 const MCP_PER_MINUTE = 120;
 const WRITES_PER_MINUTE = 20;
 const MONTH = 'public, max-age=2592000';
+// A proxy such as Cloudflare adds a script of its own to a page, which the Content-Security-Policy then blocks.
+const AS_SENT = 'no-cache, no-transform';
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character]);
@@ -93,6 +96,7 @@ export function createApp({
   }
 
   const page = (name) => ({ request, response }) => sendFile(request, response, join(viewsDir, name), {
+    cacheControl: AS_SENT,
     render: (html) => html.replaceAll('{{SITE_KEY}}', escapeHtml(siteKey)),
   });
 

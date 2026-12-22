@@ -2,188 +2,319 @@
 // changed is drawn again, so the rest keeps its place, its focus and its movement.
 
 import { withPageAmounts } from './amounts.js';
-import { blocksOf } from './answer.js';
+import { blocksOf, cleaned, soFar, withLead } from './answer.js';
 import { stepOf, waysOf } from './connection.js';
-import { el } from './dom.js';
+import { el, row, rows } from './dom.js';
+import { isCalm } from './motion.js';
+import { nextQuestions } from './next.js';
+import { createPace } from './pace.js';
 import { PLACE_ORDER } from './policy.js';
 import { drawAllow, drawOrder } from './receipt.js';
 import { orderUnknown, turnsOf } from './transcript.js';
 import { failureOf, helpsToSwitch } from './words.js';
+import { createWorking } from './working.js';
 
-const MOST_STAGGERED = 8;
-const NEAR_END = 60;
+const MOST_STAGGERED = 6;
+const ABOVE = 8;
+const UNDER = 20; // the thread's own padding (css/assistant.css)
 
 const runs = (items) => items.map(({ text, bold }) => (bold ? el('strong', {}, text) : text));
+const lead = (text) => el('p', { class: 'as-lead' }, text);
+const note = (text) => el('p', { class: 'as-note' }, text);
 
-function drawBlock({ kind, items }) {
-  if (kind === 'line') {
-    return el('p', { class: 'as-line', dir: 'auto' }, ...runs(items[0]));
+// The words of one line as elements, so that a line can grow by its new words alone, which fade in.
+function growWords(line, items) {
+  let space = ''; // the end of one run goes with the first word of the next
+  const words = items.flatMap(({ text, bold }) => {
+    const all = `${space}${text}`;
+    space = /\s*$/.exec(all)[0];
+    return (all.match(/\s*\S+/g) ?? []).map((word) => ({ word, bold }));
+  });
+  const same = words.findIndex(({ word, bold }, index) => {
+    const old = line.children[index];
+    return old?.textContent !== word || (old.localName === 'strong') !== bold;
+  });
+  const kept = same === -1 ? words.length : same;
+  while (line.children.length > kept) {
+    line.lastElementChild.remove();
   }
-  const list = items.map((item) => el('li', { dir: 'auto' }, ...runs(item)));
-  return kind === 'steps' ? el('ol', { class: 'as-steps' }, ...list) : el('ul', { class: 'as-points' }, ...list);
+  line.append(...words.slice(kept).map(({ word, bold }) => el(bold ? 'strong' : 'span', { class: 'as-word-in' }, word)));
 }
 
-const chip = ({ label, act, href, away }, main = false) => (href
-  ? el('a', { class: main ? 'as-main' : 'as-chip', href, target: away ? '_blank' : null, rel: away ? 'noopener' : null }, label)
-  : el('button', { class: main ? 'as-main' : 'as-chip', type: 'button', onclick: act }, label));
-const chips = (...items) => el('div', { class: 'as-chips' }, ...items);
+const LISTS = { steps: 'ol', points: 'ul' };
+const blockNode = ({ kind }) => (LISTS[kind]
+  ? el(LISTS[kind], { class: `as-${kind}` })
+  : el('p', { class: kind === 'lead' ? 'as-lead' : 'as-line', dir: 'auto' }));
+
+function drawBlock(block) {
+  const node = blockNode(block);
+  node.append(...LISTS[block.kind]
+    ? block.items.map((item) => el('li', {}, el('span', { dir: 'auto' }, ...runs(item))))
+    : runs(block.items[0]));
+  return node;
+}
+
+// The same block while its words are coming in.
+function growBlock(node, { kind, items }) {
+  if (!LISTS[kind]) {
+    growWords(node, items[0]);
+    return;
+  }
+  items.forEach((item, index) => {
+    if (!node.children[index]) {
+      node.append(el('li', {}, el('span', { dir: 'auto' })));
+    }
+    growWords(node.children[index].firstElementChild, item);
+  });
+}
 
 export function createThread({ log, lang, words, client, conversation, spots, onShow, onSuggest, onFocusLost }) {
   const targets = [...spots.keys()];
   const signs = new WeakMap(); // what each drawn element was drawn from
+  const working = createWorking();
+  const pace = createPace(() => draw(latest));
+  let latest = {};
+  let chat = null; // the id of the chat drawn
+  let live = null; // the turn answered on this page, whose parts arrive one after the other
+  let follows = false; // until the visitor scrolls
 
-  function patch(items) {
-    const before = new Map([...log.children].map((node) => [node.dataset.key, node]));
+  // An item is `{ key, sign, draw }`, `{ key, node }` for an element that draws itself, or `{ key, tag, name, children }`.
+  // `grow` changes a drawn element in place. `still` items come without a movement.
+  function patch(parent, items, moves) {
+    const before = new Map([...parent.children].map((node) => [node.dataset.key, node]));
     let fresh = 0;
     let focusLost = false;
-    items.forEach(({ key, sign = '', draw }, index) => {
+    const nodes = items.map(({ key, sign = '', draw: make, grow, node: own, name, children, still }) => {
       const old = before.get(key);
       let node = old;
-      if (!old || signs.get(old) !== sign) {
-        const held = Boolean(old?.contains(document.activeElement));
-        node = draw();
-        node.dataset.key = key;
-        signs.set(node, sign);
-        if (old) {
-          old.replaceWith(node);
-          const next = held ? node.querySelector('button, a') : null;
+      if (children) {
+        node = old ?? el('div', { class: name });
+        focusLost = patch(node, children, moves) || focusLost;
+      } else if (!old || signs.get(old) !== sign) {
+        if (old && grow) {
+          grow(old);
+        } else {
+          const held = Boolean(old?.contains(document.activeElement));
+          node = own ?? make();
+          grow?.(node);
+          old?.replaceWith(node);
+          const next = held ? node.querySelector('button:not([disabled]), a') : null;
           next?.focus({ preventScroll: true });
           focusLost ||= held && !next;
-        } else {
-          node.classList.add('as-rise');
-          node.style.setProperty('--i', Math.min(fresh, MOST_STAGGERED));
-          fresh += 1;
         }
+        signs.set(node, sign);
+      }
+      node.dataset.key = key;
+      if (!old && moves && !children && !still) {
+        node.classList.add('as-in');
+        node.style.setProperty('--as-order', Math.min(fresh, MOST_STAGGERED));
+        fresh += 1;
       }
       before.delete(key);
-      if (log.children[index] !== node) {
-        log.insertBefore(node, log.children[index] ?? null);
-      }
+      return node;
     });
     for (const node of before.values()) {
       focusLost ||= node.contains(document.activeElement);
       node.remove();
     }
-    if (focusLost) {
-      onFocusLost();
-    }
+    // Only what is new or out of place is put in, since an element put back starts its movement again.
+    nodes.forEach((node, index) => {
+      if (parent.children[index] !== node) {
+        parent.insertBefore(node, parent.children[index] ?? null);
+      }
+    });
+    return focusLost;
   }
 
-  // The lamps an answer recommends, with the shop's own names and prices and the model's reasons.
-  function drawStops(stops, turn, step, ready) {
-    const list = el('ol', { class: 'as-steps as-stops' }, ...stops.map(({ target, note }, index) => {
-      const spot = spots.get(target);
-      const state = step === null ? null : index === step ? 'now' : index < step ? 'done' : null;
-      return el('li', { class: state && `as-${state}`, 'aria-current': state === 'now' ? 'step' : null },
-        el('p', {}, el('strong', {}, spot.name), spot.price ? el('span', { class: 'as-price' }, spot.price) : null),
-        el('p', { class: 'as-reason', dir: 'auto' }, withPageAmounts(note, lang)));
-    }));
-    return el('div', { class: 'as-group' }, list,
-      ready ? chips(chip({ label: words.showMe, act: () => onShow(turn, stops) }, true)) : null);
-  }
+  // The lamps an answer found, with the shop's own names, photographs and prices and the model's reasons.
+  const drawStops = (stops) => el('ul', { class: 'as-lamps' }, ...stops.map(({ target, note: reason }) => {
+    const { name, price, photo } = spots.get(target);
+    return el('li', {},
+      photo ? el('img', { src: photo, alt: '', width: 48, height: 48 }) : null,
+      el('div', {},
+        el('p', { class: 'as-lamp' }, el('strong', {}, name), price ? el('span', { class: 'as-price' }, price) : null),
+        el('p', { class: 'as-note', dir: 'auto' }, withPageAmounts(reason, lang))));
+  }));
 
-  const working = (line) => el('p', { class: 'as-working' },
-    el('span', { class: 'as-dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')),
-    line ? el('span', {}, line) : el('span', { class: 'as-spoken' }, words.thinking));
+  const drawWays = (ways) => el('div', { class: 'as-ways' }, rows(ways, 'as-go'));
+  const workingItem = (line) => {
+    working.say(`${line}…`);
+    return { key: 'working', node: working.node, still: true };
+  };
 
   // The ways to connect an account, under the question that waits for one.
   function connectItems(ending) {
     const step = stepOf(client, words);
-    const failed = ending.code ? words.failures[failureOf(ending.code)] : null;
     if (step.busy) {
       return [
-        { key: 'step', sign: step.line, draw: () => working(step.line) },
-        ...step.cancel ? [{ key: 'ways', sign: 'cancel', draw: () => chips(chip({ label: words.cancel, act: step.cancel })) }] : [],
+        workingItem(step.line),
+        ...step.cancel ? [{ key: 'ways', sign: 'cancel', draw: () => drawWays([{ label: words.cancel, act: step.cancel }]) }] : [],
       ];
     }
-    const line = step.line ?? failed ?? words.waiting;
+    const failed = step.line ?? (ending.code ? words.failures[failureOf(ending.code)] : null);
     const ways = waysOf(client, words);
     return [
-      { key: 'step', sign: line, draw: () => el('p', { class: 'as-note' }, line) },
-      { key: 'ways', sign: JSON.stringify(ways), draw: () => chips(...ways.map((way) => chip(way))) },
+      failed
+        ? { key: 'end', sign: failed, draw: () => el('p', { class: 'as-line as-bad' }, failed) }
+        : { key: 'end', sign: 'waiting', draw: () => el('div', { class: 'as-connect' }, lead(words.waiting), note(words.waitingWhy)) },
+      { key: 'ways', sign: JSON.stringify(ways), draw: () => drawWays(ways) },
     ];
   }
 
   function endingItems(ending) {
-    const again = { label: words.retry, act: () => conversation.retry() };
     if (ending.kind === 'waiting') {
       return connectItems(ending);
     }
-    const line = { stopped: words.stopped, guard: words.guard[ending.code] }[ending.kind]
-      ?? words.failures[failureOf(ending.code)];
-    const ways = ending.kind === 'failed' && helpsToSwitch(ending.code)
+    const stopped = ending.kind === 'stopped';
+    const line = stopped ? words.stopped
+      : ending.kind === 'guard' ? words.guard[ending.code] : words.failures[failureOf(ending.code)];
+    const others = ending.kind === 'failed' && helpsToSwitch(ending.code)
       ? waysOf(client, words).map((way) => ({ ...way, act: way.act && (() => { conversation.waitForAccount(); return way.act(); }) }))
       : [];
     return [
-      { key: 'end', sign: line, draw: () => el('p', { class: 'as-note' }, line) },
-      ...ending.kind === 'guard' ? [] : [{ key: 'again', sign: ways.length, draw: () => chips(chip(again), ...ways.map((way) => chip(way))) }],
+      { key: 'end', sign: line, draw: () => (stopped ? note(line) : el('p', { class: 'as-line as-bad' }, line)) },
+      ...ending.kind === 'guard' ? [] : [{
+        key: 'ways', sign: `again ${others.length}`, draw: () => drawWays([{ label: words.retry, act: () => conversation.retry() }, ...others]),
+      }],
     ];
   }
 
-  function partItems(part, key, { card, again }) {
-    if (part.text !== undefined) {
-      return blocksOf(part.text, lang).map((block, index) => (
-        { key: `${key}-${index}`, sign: JSON.stringify(block), draw: () => drawBlock(block) }
-      ));
-    }
-    const waiting = card?.call.id === part.order.id ? card : undefined;
-    if (part.order.outcome === 'pending' && !waiting) {
+  // `live` is on for the turn whose words come in at the pace of pace.js.
+  function textItems(text, key, isLive) {
+    const whole = cleaned(text, lang);
+    const shown = isLive ? pace.shown(key, whole) : whole;
+    const done = shown === whole;
+    return {
+      done,
+      items: withLead(blocksOf(done ? whole : soFar(shown), lang)).map((block, index) => ({
+        key: `${key}-${index}-${block.kind}`,
+        sign: JSON.stringify(block),
+        still: isLive,
+        ...isLive ? { draw: () => blockNode(block), grow: (node) => growBlock(node, block) } : { draw: () => drawBlock(block) },
+      })),
+    };
+  }
+
+  function orderItems(order, key, { card, again }) {
+    const waiting = card?.call.id === order.id ? card : undefined;
+    if (order.outcome === 'pending' && !waiting) {
       return []; // on its way: the working line says so
     }
     // The card shows the call as the SDK read it, which is what runs if it is approved.
-    const order = waiting ? { ...part.order, receipt: waiting.call.arguments } : part.order;
-    const sign = `${order.outcome} ${Boolean(waiting)}`;
-    return [{ key, sign, draw: () => drawOrder(order, words.receipt, lang, { card: waiting, again }) }];
+    const shown = waiting ? { ...order, receipt: waiting.call.arguments } : order;
+    return [{ key, sign: `${order.outcome} ${Boolean(waiting)}`, draw: () => drawOrder(shown, words.receipt, lang, { card: waiting, again }) }];
   }
 
-  function suggestions(key, line, questions) {
-    return [
-      { key: `${key}-line`, sign: line, draw: () => el('p', { class: 'as-intro' }, line) },
-      {
-        key: `${key}-rows`,
-        sign: questions.join('\n'),
-        draw: () => el('div', { class: 'as-starters' }, ...questions.map((question) => (
-          el('button', { type: 'button', onclick: () => onSuggest(question) }, question)))),
-      },
-    ];
-  }
+  const askRows = (questions) => rows(questions.map((label) => ({ label, act: () => onSuggest(label) })), 'as-ask');
+  const startItem = (key, line, questions) => ({
+    key, sign: questions.join('\n'), still: true, draw: () => el('div', { class: 'as-start' }, line, askRows(questions)),
+  });
 
-  // `tour` is `{ turn, step }` while a walkthrough runs, `about` the lamp the visitor just asked about.
-  return function draw({ tour, about }) {
-    const { messages, declined, ending, busy, doing, card } = conversation.view;
-    const turns = turnsOf(messages, { targets, declined });
-    const again = orderUnknown(messages);
-    const items = turns.flatMap(({ question, parts, stops }, turn) => {
-      const running = busy && turn === turns.length - 1;
-      const step = tour?.turn === turn ? tour.step : null;
-      return [
-        { key: `${turn}-question`, sign: question, draw: () => el('p', { class: 'as-question', dir: 'auto' }, question) },
-        ...parts.flatMap((part, index) => partItems(part, `${turn}-${index}`, { card: running ? card : null, again })),
-        ...stops && !running ? [{
-          key: `${turn}-stops`, sign: `${JSON.stringify(stops)} ${step}`, draw: () => drawStops(stops, turn, step, true),
-        }] : [],
-      ];
+  function turnItem({ question, parts, stops }, turn, { view, last, about, asked, again }) {
+    const isLive = last && live === turn;
+    const items = [{ key: 'question', sign: question, draw: () => el('p', { class: 'as-question', dir: 'auto' }, question) }];
+    const latestText = parts.findLastIndex((part) => part.text !== undefined);
+    let settled = true; // every word that came is on the page
+    parts.forEach((part, index) => {
+      if (part.order) {
+        items.push(...orderItems(part.order, `${index}`, { card: last ? view.card : null, again }));
+        return;
+      }
+      const drawn = textItems(part.text, `${view.id}-${turn}-${index}`, isLive && index === latestText);
+      settled &&= drawn.done;
+      items.push(...drawn.items);
     });
-    if (card && card.call.name !== PLACE_ORDER) {
-      items.push({ key: 'allow', sign: card.call.id, draw: () => drawAllow(card, words.doing[card.call.name] ?? card.call.name, words) });
+    const running = last && view.busy;
+    if (settled && !running && stops) {
+      items.push(
+        { key: 'lamps', sign: JSON.stringify(stops), draw: () => drawStops(stops) },
+        { key: 'show', draw: () => el('div', { class: 'as-ways' }, row({ label: words.showMe, act: () => onShow(stops) }, 'as-go')) },
+      );
     }
-    if (busy && !card) {
-      const line = words.doing[doing];
-      items.push({ key: 'working', sign: line ?? '', draw: () => working(line) });
+    if (last && settled) {
+      const { card, busy, writing, doing, ending } = view;
+      if (card && card.call.name !== PLACE_ORDER) {
+        items.push({ key: 'allow', sign: card.call.id, draw: () => drawAllow(card, words.doing[card.call.name] ?? card.call.name, words) });
+      } else if (busy && !card && !writing) {
+        items.push(workingItem(words.doing[doing] ?? words.thinking));
+      }
+      if (ending) {
+        items.push(...endingItems(ending));
+      } else if (!busy && !about) {
+        const next = nextQuestions({ parts, stops }, { asked, lang, nameOf: (id) => spots.get(id).name });
+        if (next.length) {
+          items.push({ key: 'next', sign: next.join('\n'), draw: () => el('div', { class: 'as-next' }, askRows(next)) });
+        }
+      }
     }
-    if (ending) {
-      items.push(...endingItems(ending));
-    }
-    if (about) {
-      items.push(...suggestions('about', words.about(about.name), about.questions));
-    } else if (!turns.length) {
-      items.push(...suggestions('first', words.intro, words.starters));
-    }
+    return { key: `turn-${turn}`, name: 'as-turn', children: items };
+  }
 
-    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < NEAR_END;
-    patch(items);
-    if (atEnd) {
-      log.scrollTop = log.scrollHeight;
+  // A question goes to the top of the thread and its answer is read from there. What waits for the visitor is brought
+  // into view, as far as its own top.
+  const lastTurn = () => [...log.querySelectorAll(':scope > .as-turn')].at(-1);
+
+  function follow() {
+    const turn = lastTurn();
+    if (!follows || !turn) {
+      return;
     }
+    const topOf = (node) => node.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - ABOVE;
+    const waits = turn.querySelector(':scope > :is(.as-order, [data-key="end"])');
+    const goal = Math.min(topOf(waits ?? turn), log.scrollHeight - log.clientHeight);
+    if (goal > log.scrollTop + 1) {
+      log.scrollTo({ top: goal, behavior: isCalm() ? 'auto' : 'smooth' });
+    }
+  }
+  // A movement plays once, not again when the thread comes back from behind the past chats.
+  log.addEventListener('animationend', ({ target }) => target.classList.remove('as-in', 'as-word-in'));
+  for (const by of ['wheel', 'touchmove', 'keydown']) {
+    log.addEventListener(by, () => { follows = false; }, { passive: true });
+  }
+
+  // `about` is the lamp the visitor just asked about.
+  function draw({ about } = {}) {
+    latest = { about };
+    const { view } = conversation;
+    const turns = turnsOf(view.messages, { targets, declined: view.declined });
+    const other = chat !== view.id;
+    if (other) {
+      chat = view.id;
+      live = null;
+      log.replaceChildren();
+    }
+    if (view.busy) {
+      live = turns.length - 1;
+    } else if (live !== turns.length - 1) {
+      live = null;
+    }
+    const asked = turns.map(({ question }) => question);
+    const again = orderUnknown(view.messages);
+    const items = turns.map((turn, index) => turnItem(turn, index, { view, last: index === turns.length - 1, about, asked, again }));
+    if (about) {
+      items.push(startItem('about', lead(words.about(about.name)), about.questions));
+    } else if (!turns.length) {
+      const line = el('p', { class: 'as-lead' }, ...words.intro.flatMap((part, index) => [...index ? [' '] : [], el('span', {}, part)]));
+      items.push(startItem('first', line, words.starters));
+    }
+    if (patch(log, items, !other)) {
+      onFocusLost();
+    }
+    follow();
+  }
+
+  return {
+    draw,
+    // The visitor asked: the thread follows the answer. A full thread keeps room under the question for it.
+    asked() {
+      for (const node of log.querySelectorAll('.as-turn')) {
+        node.style.minHeight = '';
+      }
+      if (log.scrollHeight > log.clientHeight + 1) {
+        lastTurn().style.minHeight = `${log.clientHeight - ABOVE - UNDER}px`;
+      }
+      follows = true;
+      follow();
+    },
   };
 }

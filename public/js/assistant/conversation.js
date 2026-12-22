@@ -1,28 +1,36 @@
 // The conversation: what was asked and answered, and the one answer that may be running. It drives the SDK's
-// conversation loop and tells the page after each change. It draws nothing.
+// conversation loop and tells the page after each change. It draws nothing. The chats before it stay in the tab too.
 
 import {
   answeringState, createApprovalMemory, createChatGuard, failureCodeOf, GuardStop, runConversation,
 } from '/vendor/aiconnect.js';
+import { filed } from './chats.js';
 import { forModel, settled } from './transcript.js';
 
-const KEY = 'qatra:conversation';
+const KEY = 'qatra:chats';
 const MOST_STEPS = 8;
 const EMPTY = { messages: [], declined: [], ending: null };
 
+// `current` is the id of the chat on screen, which is in `chats` once it holds a question.
 function readKept() {
   try {
-    return { ...EMPTY, ...JSON.parse(sessionStorage.getItem(KEY)) };
+    const { current, chats } = JSON.parse(sessionStorage.getItem(KEY));
+    return { current, chats };
   } catch {
-    return EMPTY;
+    return { current: 1, chats: [] };
   }
 }
 
-function keep(conversation) {
+// The oldest chats go first when the tab has no more room.
+function keep(current, chats) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(conversation));
+    sessionStorage.setItem(KEY, JSON.stringify({ current, chats }));
   } catch (error) {
-    console.warn('The conversation could not be kept for the next page.', error);
+    if (chats.length > 1) {
+      keep(current, chats.slice(0, -1));
+    } else {
+      console.warn('The chat could not be kept for the next page.', error);
+    }
   }
 }
 
@@ -38,7 +46,8 @@ const whenStopped = (signal) => new Promise((resolve, reject) => {
 
 export function createConversation({ client, tools, system, policy, onChange }) {
   // `ending` says why the last question has no answer: `{ kind: 'waiting' | 'stopped' | 'failed' | 'guard', code }`.
-  let { messages, declined, ending } = readKept();
+  let { current: id, chats } = readKept();
+  let { messages, declined, ending, at } = chats.find((chat) => chat.id === id) ?? { ...EMPTY, at: 0 };
   let run = null;
   let refused = null; // the account a waiting question already failed on
   let guard;
@@ -54,10 +63,25 @@ export function createConversation({ client, tools, system, policy, onChange }) 
   // Kept at every step, since an order placed has happened even if the page goes before the answer ends. A run in
   // progress is kept as the next page would find it: stopped, its unfinished call unknown.
   function save() {
-    keep(run
-      ? { messages: [...messages, ...settled(run.added, run.started)], declined, ending: { kind: 'stopped' } }
-      : { messages, declined, ending });
+    if (messages.length) {
+      chats = filed(chats, run
+        ? { id, at, messages: [...messages, ...settled(run.added, run.started)], declined, ending: { kind: 'stopped' } }
+        : { id, at, messages, declined, ending });
+    }
+    keep(id, chats);
   }
+
+  // Puts another chat on screen. The answer that was running stops, and its chat keeps what it had.
+  function show(chat) {
+    save();
+    const current = run;
+    run = null;
+    current?.controller.abort();
+    ({ id, at, messages, declined, ending } = chat);
+    startOver();
+    changed();
+  }
+  const blank = () => ({ ...EMPTY, id: Math.max(id, ...chats.map((chat) => chat.id)) + 1, at: 0 });
 
   function changed() {
     save();
@@ -211,9 +235,15 @@ export function createConversation({ client, tools, system, policy, onChange }) 
     get view() {
       const text = run?.text ? [{ role: 'assistant', content: run.text }] : [];
       return {
-        messages: [...messages, ...run?.added ?? [], ...text],
-        declined, ending, busy: run !== null, doing: run?.doing ?? null, card: run?.card ?? null,
+        id, messages: [...messages, ...run?.added ?? [], ...text],
+        declined, ending, busy: run !== null, writing: text.length > 0, doing: run?.doing ?? null, card: run?.card ?? null,
       };
+    },
+    get id() {
+      return id;
+    },
+    get chats() {
+      return chats;
     },
     ask(question) {
       const content = question.trim();
@@ -221,6 +251,7 @@ export function createConversation({ client, tools, system, policy, onChange }) 
         return false;
       }
       messages = [...messages, { role: 'user', content }];
+      at = Date.now();
       void answerOrWait();
       return true;
     },
@@ -245,12 +276,26 @@ export function createConversation({ client, tools, system, policy, onChange }) 
     stop() {
       run?.controller.abort();
     },
-    clear() {
-      const current = run;
-      run = null;
-      current?.controller.abort();
-      ({ messages, declined, ending } = EMPTY);
-      startOver();
+    startNew() {
+      show(blank());
+    },
+    // A question that waited for an account in another chat does not leave by itself: the visitor sends it again.
+    open(other) {
+      const chat = chats.find((one) => one.id === other);
+      if (chat && other !== id) {
+        show(chat.ending?.kind === 'waiting' && answeringState(client.state) ? { ...chat, ending: { kind: 'stopped' } } : chat);
+      }
+    },
+    forget(other) {
+      if (other === id) {
+        show(blank());
+      }
+      chats = chats.filter((chat) => chat.id !== other);
+      changed();
+    },
+    forgetAll() {
+      show(blank());
+      chats = [];
       changed();
     },
   };

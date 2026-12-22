@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { blocksOf } from '../public/js/assistant/answer.js';
-import { clearPlace, placeOf, pointOf, sceneOf } from '../public/js/assistant/place.js';
+import { blocksOf, soFar, withLead } from '../public/js/assistant/answer.js';
+import { filed, titleOf, whenOf } from '../public/js/assistant/chats.js';
+import { nextQuestions } from '../public/js/assistant/next.js';
+import { sceneOf } from '../public/js/assistant/place.js';
 import { POLICY } from '../public/js/assistant/policy.js';
 import { readStops, SHOW_TOOL, showTool } from '../public/js/assistant/stops.js';
 import { subjectOf } from '../public/js/assistant/subject.js';
@@ -34,6 +36,26 @@ test('HTML and links in an answer stay characters, but a link to an order keeps 
   const hostile = '<img src=x onerror=alert(1)> [ici](javascript:alert(1)) [là](/order/QT-7K4M9P?x=1)';
   assert.deepEqual(blocksOf(hostile), [{ kind: 'line', items: [[{ text: hostile, bold: false }]] }]);
   assert.equal(blocksOf('Ouvrez [la page](/order/QT-7K4M9P).')[0].items[0][0].text, 'Ouvrez la page.');
+});
+
+test('the headline of an answer is its first line, or the first sentence of a paragraph', () => {
+  const read = (answer) => withLead(blocksOf(answer, 'en')).map(({ kind, items }) => [kind, items[0].map(({ text }) => text).join('')]);
+  assert.deepEqual(read('Two lamps:\n1. Nour'), [['lead', 'Two lamps:'], ['steps', 'Nour']]);
+  assert.deepEqual(read('Take **Nour**. It is soft. Good.'), [['lead', 'Take Nour.'], ['line', 'It is soft. Good.']]);
+  assert.deepEqual(read('Prenez Nour ! Elle est douce.'), [['lead', 'Prenez Nour !'], ['line', 'Elle est douce.']]);
+  assert.deepEqual(read('أي غرفة؟ اختر نور.'), [['lead', 'أي غرفة؟'], ['line', 'اختر نور.']]);
+  assert.deepEqual(read('It is 2.5 m long'), [['lead', 'It is 2.5 m long']]);
+  assert.deepEqual(read('- Nour'), [['points', 'Nour']]);
+  assert.deepEqual(read(''), []);
+});
+
+test('an answer still being written shows no half of a mark', () => {
+  assert.equal(soFar('Take **Casbah'), 'Take **Casbah**');
+  assert.equal(soFar('Take **'), 'Take ');
+  assert.equal(soFar('Take **Nour** now'), 'Take **Nour** now');
+  assert.equal(soFar('Two lamps:\n1.'), 'Two lamps:');
+  assert.equal(soFar('Two lamps:\n1. Nour\n-'), 'Two lamps:\n1. Nour');
+  assert.equal(soFar(''), '');
 });
 
 test('an amount is shown the way the page writes it, whoever wrote it', () => {
@@ -126,6 +148,33 @@ test('a question left without an answer is not sent again with the next one', ()
   assert.deepEqual(forModel([...answered, user('2'), user('3')]), [...answered, user('3')]);
 });
 
+test('the tab keeps ten chats, the last used first', () => {
+  const chat = (id, at = id) => ({ id, at, messages: [{ role: 'system', content: 's' }, user(`question ${id}`)] });
+  const chats = Array.from({ length: 12 }, (_, id) => chat(id)).reduce(filed, []);
+  assert.deepEqual(filed(chats, chat(4)), chats, 'opening one again moves nothing');
+  assert.deepEqual(chats.map(({ id }) => id), [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+  assert.deepEqual(filed(chats, chat(4, 20)).map(({ id }) => id), [4, 11, 10, 9, 8, 7, 6, 5, 3, 2]);
+  assert.equal(titleOf(chats[0]), 'question 11');
+  const now = new Date(2026, 11, 22, 18, 5).getTime();
+  assert.equal(whenOf(now, 'en', now), '18:05');
+  assert.equal(whenOf(now, 'ar', now), '18:05');
+  assert.equal(whenOf(now - 864e5, 'en', now), '21 Dec');
+});
+
+test('the page offers new questions, and none beside a question or an order', () => {
+  const options = { asked: [], lang: 'en', nameOf: () => 'Nour' };
+  const text = (words) => ({ parts: [{ text: words }], stops: null });
+  const { starters } = WORDS.en;
+  assert.deepEqual(nextQuestions(text('Yes.'), options), starters.slice(0, 2));
+  assert.deepEqual(nextQuestions(text('Yes.'), { ...options, asked: [starters[0]] }), starters.slice(1, 3));
+  const lamps = nextQuestions({ ...text('Yes.'), stops: [{ target: 'delivery' }, { target: 'nour' }] }, options);
+  assert.ok(lamps.length === 2 && lamps.every((question) => question.includes('Nour')));
+  assert.deepEqual(nextQuestions(text('Which wilaya?'), options), []);
+  assert.deepEqual(nextQuestions(text('أي ولاية؟'), options), []);
+  assert.deepEqual(nextQuestions({ parts: [{ order: {} }, { text: 'Done.' }], stops: null }, options), []);
+  assert.deepEqual(nextQuestions({ parts: [], stops: null }, options), []);
+});
+
 test('every tool has a rule, and only the order waits for the visitor', async () => {
   const [here, there] = InMemoryTransport.createLinkedPair();
   await createShopServer({}).connect(there);
@@ -137,25 +186,6 @@ test('every tool has a rule, and only the order waits for the visitor', async ()
     assert.equal(effects[name], annotations.readOnlyHint ? 'allow' : 'ask', name);
   }
   assert.equal(POLICY.rules.filter(({ effect }) => effect === 'ask').length, 1);
-});
-
-test('the panel stays inside a window of any size', () => {
-  const size = { width: 380, height: 560 };
-  for (const view of [{ width: 1440, height: 900 }, { width: 700, height: 500 }]) {
-    for (const point of [{ x: -900, y: -900 }, { x: 9000, y: 9000 }, { x: 40, y: 60 }]) {
-      const { x, y } = pointOf(placeOf(point, size, view), size, view);
-      assert.ok(x >= 16 && y >= 16 && x <= Math.max(16, view.width - 396), JSON.stringify({ view, point, x, y }));
-    }
-  }
-});
-
-test('the panel leaves what is shown uncovered, or finds no place', () => {
-  const size = { width: 380, height: 560 };
-  const view = { width: 1440, height: 900 };
-  const right = { x: 1, y: 1 };
-  assert.equal(clearPlace(right, size, view, [{ x: 100, y: 300, width: 300, height: 300 }]), right);
-  assert.deepEqual(clearPlace(right, size, view, [{ x: 1000, y: 300, width: 300, height: 300 }]), { x: 0, y: 1 });
-  assert.equal(clearPlace(right, size, view, [{ x: 0, y: 300, width: 1440, height: 300 }]), null);
 });
 
 test('the card stands on the side the text runs to, under on a phone, and always in view', () => {
